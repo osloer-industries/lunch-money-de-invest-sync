@@ -4,8 +4,8 @@ Shared GitHub Actions behavior lives in [osloer-industries/.github](https://gith
 This repository keeps **thin caller workflows** under `.github/workflows/` and pins each org `uses:` ref to a full
 commit SHA with a `# v0.x.y` version comment (never `# main`). The org contract, input defaults, and copy-paste YAML
 live in
-[consuming-workflows.md](https://github.com/osloer-industries/.github/blob/a6ee91211fd9ba096ec141bacdb67985a82b6767/docs/consuming-workflows.md)
-on that repository (**v0.1.7**: `a6ee91211fd9ba096ec141bacdb67985a82b6767`).
+[consuming-workflows.md](https://github.com/osloer-industries/.github/blob/8fc4cbb025b3f92b6da790d2ac5231824b60641f/docs/consuming-workflows.md)
+on that repository (**v0.1.13**: `8fc4cbb025b3f92b6da790d2ac5231824b60641f`).
 
 Do not pass a `reusables-ref` input. Reusables that need their own scripts check out
 `osloer-industries/.github` at `job.workflow_sha` (the commit in the `uses:` pin).
@@ -17,11 +17,11 @@ Do not pass a `reusables-ref` input. Reusables that need their own scripts check
 | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | `workflow-security.yml` | actionlint + zizmor; **job**-level `actions: read` (no workflow-level `actions: read` per Sonar `githubactions:S8264`). |
 | same | `node-npm-quality.yml` | Check name **Quality** (`npm run check`, production audit). |
 | same | `codeql-javascript-typescript.yml` | Public repo: default Code Scanning upload. Weekly schedule on `CI`. |
-| same | `sonarqube-cloud-node.yml` | Check name **Analyze**; `coverage-npm-script: test:coverage`. Skips when `SONAR_TOKEN` is empty (fork/Dependabot). |
+| same | `sonarqube-cloud-node.yml` | Check name **Analyze**; `coverage-npm-script: test:coverage`. Skips on `merge_group` (queue commits); skips when `SONAR_TOKEN` is empty (fork/Dependabot). |
 | same | `sonarcloud-zero-issues.yml` | PR-only; `ce-task-id` from `sonar-analyze` waits for compute-engine SUCCESS, then polls for zero open issues. |
-| same | `ci-passed.yml` | Aggregate required check; includes repo-specific test and E2E jobs. |
+| same | `ci-passed.yml` | Aggregate required check; includes repo-specific test and E2E jobs. `merge_group` (`checks_requested`) on `CI` for merge queue. |
 | [`.github/workflows/dependency-review.yml`](../.github/workflows/dependency-review.yml) | `dependency-review.yml` | Default `mode: auto` (GitHub Dependency Review on this public repo). **Job**-level `contents: read`, `actions: read`, `pull-requests: read`, and `security-events: write` (required for nested OSV reusable startup on every repo visibility). Separate required check, not part of `ci-passed`. |
-| [`.github/workflows/pr-title.yml`](../.github/workflows/pr-title.yml) | `semantic-pull-request.yml` | Conventional Commits PR titles. |
+| [`.github/workflows/pr-title.yml`](../.github/workflows/pr-title.yml) | `semantic-pull-request.yml` | Conventional Commits PR titles (`types: opened, reopened, edited` per org contract). |
 | [`.github/workflows/release.yml`](../.github/workflows/release.yml) | `release-please.yml` | Release GitHub App (`vars.OSLOER_RELEASE_APP_ID`, `secrets.RELEASE_APP_PRIVATE_KEY`). |
 
 Repo-specific jobs that stay inlined in `ci.yml`:
