@@ -8,22 +8,37 @@ provider-neutral.
 These rules apply to every agent (Cursor, Grok Bot, any other) working in this repo.
 
 ### Quality
-- Never cut corners on quality or architecture. Fix root causes. No `continue-on-error`, `|| true`, skipped or deleted tests, lowered thresholds, ignore or suppress comments, `NOSONAR`, exclusions, new lint/Sonar rule exceptions or overrides, audit ignores, `--legacy-peer-deps`, or `--force`.
+
+- Never cut corners on quality or architecture. Fix root causes. No `continue-on-error`, `|| true`, skipped or
+  deleted tests, lowered thresholds, ignore or suppress comments, `NOSONAR`, exclusions, new lint/Sonar rule
+  exceptions or overrides, audit ignores, `--legacy-peer-deps`, or `--force`.
 - SonarCloud issues are resolved only by fixing code, never by marking them false positive or won't-fix.
 - Scripts are TypeScript on Node 24, never Python.
 - `AGENTS.md` is the only agent instruction file; never add `CLAUDE.md` or tool-specific rule files.
 
 ### CI and workflows
-- Pin GitHub Actions by full commit SHA with an accurate version comment. Org reusables from `osloer-industries/.github` are pinned `@<full sha> # v0.x.y` (a release tag, never `# main`).
-- Every CI job feeds the single `ci-passed` aggregate job, including Workflow security, CodeQL, the SonarCloud scan job in `ci.yml` (coverage upload), and the SonarCloud zero-issues job. `ci-passed` is the only required status check.
-- Only Dependabot patch/minor bumps and patch/minor release PRs auto-merge. Majors (or pre-1.0 breaking changes) never auto-merge; they wait for a human.
-- Run the repo's linters, tests and pre-commit checks locally before pushing. The pre-commit hook is never skipped (`--no-verify` is not allowed).
+
+- Pin GitHub Actions by full commit SHA with an accurate version comment. Org reusables from
+  `osloer-industries/.github` are pinned `@<full sha> # v0.x.y` (a release tag, never `# main`).
+- Every CI job feeds the single `ci-passed` aggregate job, including Workflow security, CodeQL, the SonarCloud
+  scan job in `ci.yml` (coverage upload), and the SonarCloud zero-issues job. `ci-passed` is the only required
+  status check.
+- Only Dependabot patch/minor bumps and patch/minor release PRs auto-merge. Majors (or pre-1.0 breaking changes)
+  never auto-merge; they wait for a human.
+- Run the repo's linters, tests and pre-commit checks locally before pushing. The pre-commit hook is never skipped
+  (`--no-verify` is not allowed).
 - Push, then stop: do not wait on, watch or poll CI. Failures are handed back to you.
 
 ### Pull requests
-- Keep PRs focused and reviewable, link the issues they close, and prefer simplification (less code, fewer dependencies, removed duplication).
-- Resolve conflicts by merging the base branch in. Never rebase a pushed branch, never force-push, never bypass branch protection.
-- A PR is ready for review only when all of these hold: it has no conflicts and is up to date with `main`; every check on the current head is green (pending is not ready); and it has no unresolved review threads, requested changes or open SonarCloud issues. Fix anything short of that yourself. Ask a human only when a real decision or ambiguity needs one.
+
+- Keep PRs focused and reviewable, link the issues they close, and prefer simplification (less code, fewer
+  dependencies, removed duplication).
+- Resolve conflicts by merging the base branch in. Never rebase a pushed branch, never force-push, never bypass
+  branch protection.
+- A PR is ready for review only when all of these hold: it has no conflicts and is up to date with `main`; every
+  check on the current head is green (pending is not ready); and it has no unresolved review threads, requested
+  changes or open SonarCloud issues. Fix anything short of that yourself. Ask a human only when a real decision or
+  ambiguity needs one.
 - Never touch secrets, permissions, repo settings or rulesets without explicit human approval.
 
 ## Priorities
@@ -42,14 +57,17 @@ These rules apply to every agent (Cursor, Grok Bot, any other) working in this r
   Oxlint (including Sonar-aligned `require-await` / `no-await-in-loop`), the shrink-only
   suppression baseline (`npm run lint:suppressions`), `eslint-plugin-sonarjs` recommended rules,
   `npm run lint:dup` (jscpd at **3%** duplicated lines via `.jscpd.json`, aligned with the
-  SonarCloud duplicated-lines-on-new-code gate), TypeScript, coverage, and the production build.
+  SonarCloud duplicated-lines-on-new-code gate), `npm run lint:md` (markdownlint-cli2) and
+  `npm run lint:md-links` ([`@osloer-industries/markdown-link-check`](https://github.com/osloer-industries/markdown-link-check)),
+  TypeScript, coverage, and the production build.
   A lefthook `pre-commit` hook runs the same command via `npm run prepare`.
 - The only documented lint override is the existing `no-await-in-loop` carve-out for broker pagination/sync.
 - Run `npm audit --omit=dev` whenever dependencies or the lockfile change.
 - Dependabot `github-actions` on `/` bumps org reusable refs together with Action SHAs.
-- **Local tool only:** sync runs on the operator's machine. Nothing in GitHub Actions runs `npm run sync` or calls brokers or Lunch Money. GitHub Actions secrets for this repo are only the default `GITHUB_TOKEN`, org
-  `SONAR_TOKEN`, and `RELEASE_APP_PRIVATE_KEY` (with variable `OSLOER_RELEASE_APP_ID` for
-  Release Please). Never add broker, Lunch Money, or other financial credentials to CI.
+- **Local tool only:** sync runs on the operator's machine. Nothing in GitHub Actions runs `npm run sync` or
+  calls brokers or Lunch Money. GitHub Actions secrets for this repo are only the default `GITHUB_TOKEN`, org
+  `SONAR_TOKEN`, and `RELEASE_APP_PRIVATE_KEY` (with variable `OSLOER_RELEASE_APP_ID` for Release Please). Never
+  add broker, Lunch Money, or other financial credentials to CI.
 
 ## Enforced escape-hatch rules (Oxlint)
 
@@ -89,7 +107,8 @@ The suppression baseline (`scripts/suppression-baseline.json`) may only shrink. 
   session files or operator config with secrets. CI uses fixtures and mocked `PytrCliRunner` only.
 - Optional profile fields: `pytrCommand` (argv prefix, e.g. `["pytr"]` or `["uvx", "pytr@0.4.10"]`),
   `pytrHome`, `account`, `pytrMinVersion`, `holdingsAccountId` (market value from `pytr portfolio --v2`,
-  run with the same pytr home, timeout and app-approval relay as `export_transactions`). pytr login always uses `--v2` (app approval); do not add WAF or Playwright login paths.
+  run with the same pytr home, timeout and app-approval relay as `export_transactions`). pytr login always uses
+  `--v2` (app approval); do not add WAF or Playwright login paths.
 - **Saveback:** emit one Lunch Money row per saveback timeline event (tag `saveback`), not separate
  deposit and buy rows. `npm run setup -- --categories` offers **Saveback income** (`is_income`) or an
  excluded Investments-style category; it does not pick one silently (see issue #16).

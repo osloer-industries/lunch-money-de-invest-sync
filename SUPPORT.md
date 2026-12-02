@@ -4,7 +4,9 @@
 
 1. **Read the docs:** start with [README.md](README.md) (setup, configuration, security model).
 2. **Search existing issues:** someone may already have hit the same broker or Lunch Money edge case.
-3. **Open an issue:** use [GitHub Issues](https://github.com/osloer-industries/lunch-money-de-invest-sync/issues/new/choose) and the bug form when behavior does not match the README.
+3. **Open an issue:** use
+   [GitHub Issues](https://github.com/osloer-industries/lunch-money-de-invest-sync/issues/new/choose) and the bug
+   form when behavior does not match the README.
 
 Include Node.js version, which broker profile failed (`trade-republic` vs `scalable-capital`), and redacted config
 structure (never phone numbers, PINs, or API keys).
