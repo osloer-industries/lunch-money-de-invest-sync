@@ -24,7 +24,8 @@ When a command fails in `--json` mode, stdout is a single object:
 { "ok": false, "error": "human-readable message" }
 ```
 
-The process exits non-zero. No interactive prompts run when `--json` or `--non-interactive` is set (or when stdin is not a TTY and the command would otherwise prompt).
+The process exits non-zero. No interactive prompts run when `--json` or `--non-interactive` is set (or when stdin is
+not a TTY and the command would otherwise prompt).
 
 ## Shared flags
 
@@ -34,7 +35,8 @@ The process exits non-zero. No interactive prompts run when `--json` or `--non-i
 | `--events` | Stream **NDJSON** broker-login events on **stderr** (one JSON object per line). Terminal messages and macOS notifications stay unchanged. |
 | `--non-interactive` | Refuse interactive prompts; combine with command-specific flags (see below). |
 
-If stdin is not a TTY and a command would prompt, the CLI exits with a clear error unless `--non-interactive` or `--json` is allowed for that command.
+If stdin is not a TTY and a command would prompt, the CLI exits with a clear error unless `--non-interactive` or
+`--json` is allowed for that command.
 
 ## `npm run doctor`
 
@@ -157,15 +159,21 @@ Sync stdout (`--json`):
 }
 ```
 
-With `--dry-run --json`, each account’s `dryRunSummary` matches the interactive dry-run review (rows to insert, category buckets, uncategorised share, and optional `balanceLines` for holdings, broker cash, and overnight savings). Top-level `dryRunReview.uncategorisedShareExceedsThreshold` is `true` when the aggregate uncategorised share exceeds 10% (same rule as the TTY warning).
+With `--dry-run --json`, each account’s `dryRunSummary` matches the interactive dry-run review (rows to insert,
+category buckets, uncategorised share, and optional `balanceLines` for holdings, broker cash, and overnight savings).
+Top-level `dryRunReview.uncategorisedShareExceedsThreshold` is `true` when the aggregate uncategorised share exceeds
+10% (same rule as the TTY warning).
 
-Non-dry-run `--json` omits `dryRunReview` and per-account `dryRunSummary` but can still include `brokerBalances` and `balanceFailures` from the sync pass.
+Non-dry-run `--json` omits `dryRunReview` and per-account `dryRunSummary` but can still include `brokerBalances` and
+`balanceFailures` from the sync pass.
 
-Top-level `balanceFailures` counts balance steps (holdings, overnight savings, cash reconciliation) that failed across all profiles. The CLI still exits `1` when this is greater than zero, even though transactions may already be synced.
+Top-level `balanceFailures` counts balance steps (holdings, overnight savings, cash reconciliation) that failed across
+all profiles. The CLI still exits `1` when this is greater than zero, even though transactions may already be synced.
 
 `--since YYYY-MM-DD` limits which broker transactions are considered (CLI flag or `syncSince` in `config.json`).
 
-`firstSyncForAccount` is `true` when the Lunch Money manual account has no rows whose `external_id` starts with `trade-republic:` or `scalable-capital:` yet.
+`firstSyncForAccount` is `true` when the Lunch Money manual account has no rows whose `external_id` starts with
+`trade-republic:` or `scalable-capital:` yet.
 
 ## Broker login NDJSON events (`--events`)
 
