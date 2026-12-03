@@ -21,6 +21,8 @@ service-account*.json
 config.json
 session.json
 .pytr/
+gate-self-*/
+tools/eslint-sonar/.eslint-gate-self.generated.mjs
 .DS_Store
 .idea/
 .vscode/*

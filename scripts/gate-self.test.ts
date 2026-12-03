@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import path from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -72,12 +73,25 @@ function resolveEslintBin(): string {
   return eslintSonarBin;
 }
 
-function runSonarjsOnFile(filePath: string, cwd: string = repoRoot): CommandResult {
+function runSonarjsOnFile(filePath: string, cwd: string = repoRoot, configPath: string = sonarjsConfig): CommandResult {
   return execCommand(
     process.execPath,
-    [resolveEslintBin(), "-c", sonarjsConfig, "--no-ignore", filePath],
+    [resolveEslintBin(), "-c", configPath, "--no-ignore", filePath],
     cwd,
   );
+}
+
+function mkRepoGateSelfDir(prefix: string): string {
+  return mkdtempSync(join(repoRoot, prefix));
+}
+
+function materializeSonarjsWorkspaceConfig(): string {
+  const eslintSonarDir = join(repoRoot, "tools/eslint-sonar");
+  const template = readFileSync(sonarjsConfig, "utf8");
+  const patched = template.replace('files: ["src/**/*.ts"]', 'files: ["gate-self-*/src/**/*.ts"]');
+  const dest = join(eslintSonarDir, ".eslint-gate-self.generated.mjs");
+  writeFileSync(dest, patched, "utf8");
+  return dest;
 }
 
 function symlinkRepoFile(tempRoot: string, name: string): void {
@@ -108,7 +122,7 @@ function writeTempSrcOxlintSource(
   source: string,
   fileName: string,
 ): { lintTarget: string; cwd: string; oxlintConfig: string; cleanup: () => void } {
-  const tempRoot = mkdtempSync(join(tmpdir(), "gate-self-src-ox-"));
+  const tempRoot = mkRepoGateSelfDir("gate-self-ox-");
   const srcDir = join(tempRoot, "src");
   mkdirSync(srcDir, { recursive: true });
   const scriptsDir = join(tempRoot, "scripts");
@@ -184,16 +198,17 @@ function writeTempOxlintSource(source: string, fileName: string): { filePath: st
 function writeTempSonarjsSource(
   source: string,
   fileName: string,
-): { filePath: string; cwd: string; cleanup: () => void } {
-  const tempRoot = mkdtempSync(join(tmpdir(), "gate-self-sonar-"));
+): { lintTarget: string; eslintConfig: string; cleanup: () => void } {
+  const tempRoot = mkRepoGateSelfDir("gate-self-sonar-");
   const srcDir = join(tempRoot, "src");
   mkdirSync(srcDir, { recursive: true });
-  symlinkRepoFile(tempRoot, "tsconfig.json");
+  const eslintConfig = materializeSonarjsWorkspaceConfig();
   const filePath = join(srcDir, fileName);
   writeFileSync(filePath, source, "utf8");
+  const lintTarget = relative(repoRoot, filePath).split(path.sep).join("/");
   return {
-    filePath,
-    cwd: tempRoot,
+    lintTarget,
+    eslintConfig,
     cleanup: () => {
       rmSync(tempRoot, { recursive: true, force: true });
     },
@@ -373,13 +388,16 @@ describe("gate self-tests (SonarJS shortcuts)", () => {
   it(
     "rejects trivial expect(true) assertions",
     () => {
-      const { filePath, cwd, cleanup } = writeTempSonarjsSource(
+      const { lintTarget, eslintConfig, cleanup } = writeTempSonarjsSource(
         `import { expect, it } from "vitest";\nit("bad", () => { expect(true).toBe(true); });\n`,
         "trivial.test.ts",
       );
       try {
         expect.assertions(2);
-        assertLintReportsRule(runSonarjsOnFile(filePath, cwd), "sonarjs/no-trivial-assertions");
+        assertLintReportsRule(
+          runSonarjsOnFile(lintTarget, repoRoot, eslintConfig),
+          "sonarjs/no-trivial-assertions",
+        );
       } finally {
         cleanup();
       }
