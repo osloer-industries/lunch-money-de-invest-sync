@@ -13,6 +13,7 @@ const config: KnipConfig = {
         "src/**/*.test.ts",
         "e2e/**/*.ts",
         "scripts/**/*.ts",
+        "vitest-global-setup.ts",
         "tools/oxlint-plugin-osloer.ts",
       ],
       project: ["src/**/*.ts", "scripts/**/*.ts", "tools/**/*.ts", "e2e/**/*.ts"],

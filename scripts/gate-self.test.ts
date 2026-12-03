@@ -3,7 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+
+import { eslintSonarInstallMarker } from "./lint-sonarjs.js";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const oxlintConfig = join(repoRoot, ".oxlintrc.json");
@@ -59,27 +61,14 @@ function runOxlintOnFile(filePath: string): CommandResult {
   return execCommand(oxlintExecutable, ["-c", oxlintConfig, filePath], repoRoot);
 }
 
-const eslintSonarBin = join(repoRoot, "tools", "eslint-sonar", "node_modules", "eslint", "bin", "eslint.js");
-
-function ensureEslintSonarReady(): void {
-  if (existsSync(eslintSonarBin)) {
-    return;
-  }
-  const install = execCommand(
-    "npm",
-    ["ci", "--ignore-scripts", "--prefix", join(repoRoot, "tools", "eslint-sonar")],
-    repoRoot,
-  );
-  if (install.status !== 0) {
-    throw new Error(`eslint-sonar install failed (status ${install.status}):\n${install.output}`);
-  }
-  if (!existsSync(eslintSonarBin)) {
-    throw new Error(`missing eslint binary at ${eslintSonarBin}`);
-  }
-}
-
 function resolveEslintBin(): string {
-  ensureEslintSonarReady();
+  const marker = eslintSonarInstallMarker();
+  const eslintSonarBin = join(dirname(marker), "bin", "eslint.js");
+  if (!existsSync(eslintSonarBin)) {
+    throw new Error(
+      `missing eslint binary at ${eslintSonarBin} — run npm ci --prefix tools/eslint-sonar or vitest globalSetup`,
+    );
+  }
   return eslintSonarBin;
 }
 
@@ -327,10 +316,6 @@ describe("gate self-tests (dependency-cruiser graph)", () => {
 });
 
 describe("gate self-tests (SonarJS shortcuts)", () => {
-  beforeAll(() => {
-    ensureEslintSonarReady();
-  }, 120_000);
-
   it(
     "rejects trivial expect(true) assertions",
     () => {
