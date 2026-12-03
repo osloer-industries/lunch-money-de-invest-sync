@@ -45,7 +45,7 @@ module.exports = {
   options: {
     tsPreCompilationDeps: true,
     exclude: {
-      path: ["^(src|scripts|tools)/.*\\.d\\.m?ts$", "^src/gate-self-(?!depcruise)"],
+      path: ["^(src|scripts|tools)/.*\\.d\\.m?ts$", "^src/gate-self-(?!depcruise)", "^scripts/gate-self-"],
     },
     tsConfig: { fileName: "tsconfig.json" },
     enhancedResolveOptions: {

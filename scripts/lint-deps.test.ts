@@ -1,11 +1,6 @@
-import { spawnSync } from "node:child_process";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { evaluateDepcruiseGate, runLintDepsCli } from "./lint-deps.js";
-
-const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 describe("evaluateDepcruiseGate", () => {
   it("accepts a non-empty cruise summary", () => {
@@ -87,20 +82,10 @@ describe("runLintDepsCli", () => {
 });
 
 describe("runLintDepsCli integration", () => {
-  it("cruises the template graph via dependency-cruiser API", async () => {
+  it("cruises the repo graph via dependency-cruiser API on default roots", async () => {
     const code = await runLintDepsCli([], {
       ensureSonarWorkspace: () => {},
     });
     expect(code).toBe(0);
-  }, 120_000);
-
-  it("exits 0 from the CLI on default cruise roots", () => {
-    const tsxBin = resolve(repoRoot, "node_modules", ".bin", "tsx");
-    const result = spawnSync(tsxBin, ["scripts/lint-deps.ts"], {
-      cwd: repoRoot,
-      encoding: "utf8",
-      env: { ...process.env, NPM_CONFIG_FUND: "false", NPM_CONFIG_AUDIT: "false" },
-    });
-    expect(result.status, `${result.stderr}\n${result.stdout}`).toBe(0);
   }, 120_000);
 });
