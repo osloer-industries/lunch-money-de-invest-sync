@@ -36,11 +36,9 @@ import {
 } from "../shared/scriptable-cli.js";
 import { applyMappingMutations, mapsAreEqual } from "./apply-mapping.js";
 
-export type CategoriesLogger = (line: string) => void;
+type CategoriesLogger = (line: string) => void;
 
 type Profile = TradeRepublicProfile | ScalableCapitalProfile;
-
-export type { CategoriesCliClient } from "./categories-cli-client.js";
 
 export interface CategoriesCliDeps {
   readonly readConfig?: typeof readConfigFromDiskForCli;

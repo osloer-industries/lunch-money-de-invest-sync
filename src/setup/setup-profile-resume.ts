@@ -3,7 +3,7 @@ import type { SetupFilesystem, SetupPrompter } from "./types.js";
 import { readResumedProfiles } from "./resume-config.js";
 import { statusOk, statusWarn } from "./setup-status.js";
 
-export type SavedProfilesChoice = "keep" | "edit" | "reset";
+type SavedProfilesChoice = "keep" | "edit" | "reset";
 
 type SetupProgressSnapshot = {
   tradeRepublicProfiles: TradeRepublicProfile[];
@@ -23,7 +23,7 @@ export type SavedBrokerProfilesStepResult =
       readonly scalableCapitalProfiles: ScalableCapitalProfile[];
     };
 
-export function promptSavedProfilesChoice(prompter: SetupPrompter): Promise<SavedProfilesChoice> {
+function promptSavedProfilesChoice(prompter: SetupPrompter): Promise<SavedProfilesChoice> {
   return prompter.select("Broker profiles are already saved. What would you like to do?", [
     { name: "Keep saved profiles", value: "keep" },
     { name: "Edit (add or change brokers)", value: "edit" },

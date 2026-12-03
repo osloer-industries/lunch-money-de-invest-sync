@@ -5,11 +5,6 @@ export default defineConfig({
     exclude: ["**/node_modules/**", "**/dist/**", "e2e/**"],
     globalSetup: ["./vitest-global-setup.ts"],
     setupFiles: ["./vitest.setup.ts"],
-  /**
-   * gate-self depcruise probes use transient dirs under src/; parallel test files can
-   * race dependency-cruiser when lint:deps cruises the full src tree.
-   */
-    fileParallelism: process.env.CI !== "true",
     env: {
       TZ: process.env.TZ ?? "UTC",
     },

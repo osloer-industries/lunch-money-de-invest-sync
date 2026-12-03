@@ -22,7 +22,7 @@ export const scalableCapitalTransactionSchema = z.object({
 });
 export type ScalableCapitalTransaction = z.infer<typeof scalableCapitalTransactionSchema>;
 
-export const scTransactionSummarySchema = z.object({
+const scTransactionSummarySchema = z.object({
   id: z.string(),
   summary_type: z.union([z.string(), z.null()]).optional(),
   currency: z.union([z.string(), z.null()]).optional(),
@@ -40,7 +40,7 @@ export const scTransactionSummarySchema = z.object({
 });
 export type ScTransactionSummary = z.infer<typeof scTransactionSummarySchema>;
 
-export const scBrokerTransactionsResultSchema = z.object({
+const scBrokerTransactionsResultSchema = z.object({
   cursor: z.union([z.string(), z.null()]).optional(),
   items: z.array(scTransactionSummarySchema),
 });

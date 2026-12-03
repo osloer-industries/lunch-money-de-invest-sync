@@ -38,13 +38,7 @@
   },
   "overrides": [
     {
-      "files": ["src/test-support/**"],
-      "rules": {
-        "vitest/require-mock-type-parameters": "off"
-      }
-    },
-    {
-      "files": ["**/*.test.ts", "**/*.spec.ts"],
+      "files": ["**/*.test.ts", "**/*.spec.ts", "src/test-support/**"],
       "rules": {
         "max-lines-per-function": "off",
         "max-params": "off",

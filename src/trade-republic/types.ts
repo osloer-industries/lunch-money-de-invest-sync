@@ -10,7 +10,7 @@ const pytrAmountSchema = z
   .optional();
 
 /** Shape of one enriched timeline row in pytr's `all_events.json` (validated at the boundary). */
-export const pytrTimelineEventSchema = z.object({
+const pytrTimelineEventSchema = z.object({
   id: z.string().min(1),
   timestamp: z.string().min(1),
   title: z.string(),

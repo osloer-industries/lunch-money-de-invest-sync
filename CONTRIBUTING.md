@@ -1,10 +1,16 @@
 # Contributing
 
 1. Install Node.js 24.22.0 (see `.nvmrc`).
-2. Run `npm ci`.
+2. Run `npm ci` (or `npm ci --ignore-scripts` to match CI; then run `npm run prepare` locally to
+   install Git hooks). Also run `npm ci --ignore-scripts --prefix tools/eslint-sonar` after root
+   `npm ci` so SonarJS lint matches CI.
 3. Create a focused branch and add tests with the change.
-4. Run `npm run check` (or `npm run precommit` — same gate as CI and the lefthook hook) and
-   `npm audit --omit=dev` before you push (do not skip the pre-commit hook).
+4. Run `npm run check` before you push (full Quality gate: instruction-file checks, dependency graph,
+   markdown, `precommit`, coverage, build, knip). Use `npm run precommit` for the lefthook hook and
+   faster local iteration (Oxlint, suppressions, SonarJS, jscpd, typecheck, unit tests — no markdown,
+   coverage, build, or knip). Run `npm run check:fast` when you want lint, deps, typecheck, SonarJS, and
+   unit tests without e2e. Run `npm audit --omit=dev` whenever dependencies change (do not skip the
+   pre-commit hook).
 5. Push your branch and open a pull request using the provided template and a Conventional Commit title.
    Resolve conflicts by merging `main` into your branch — do not rebase or force-push. After pushing, you do
    not need to watch CI; fix failures if you are asked to.
@@ -33,7 +39,8 @@ section.
 
 ## Continuous integration
 
-`npm run check` mirrors the CI **Quality** job. GitHub also runs:
+`npm run check` mirrors the CI **Quality** job (`npm run check` is the org reusable default). The hook
+runs `npm run precommit` only. GitHub also runs:
 
 - Org **workflow-security** (actionlint + zizmor) via a reusable workflow
 - **CodeQL** analysis (JavaScript/TypeScript)

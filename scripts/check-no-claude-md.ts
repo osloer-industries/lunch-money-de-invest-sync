@@ -1,36 +1,93 @@
 import { execFileSync } from "node:child_process";
-import { statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-/** Vendor instruction paths that must not be tracked when AGENTS.md is canonical (ADR 0002). */
-export const FORBIDDEN_TRACKED_INSTRUCTION_FILES = ["CLAUDE.md", ".claude/CLAUDE.md"] as const;
-
 const ADR_REFERENCE = "AGENTS.md";
+
+const ON_DISK_WALK_SKIP_DIRS = new Set([
+  "node_modules",
+  "dist",
+  "coverage",
+  ".git",
+  "tools/eslint-sonar/node_modules",
+]);
+
 function gitExecutable(): string {
   return process.env.NO_CLAUDE_GIT_PATH ?? "git";
+}
+
+export function normalizeRepoPath(path: string): string {
+  return path.replaceAll("\\", "/").trim();
+}
+
+/** True when a repo-relative path is a forbidden Claude Code instruction file. */
+export function isForbiddenInstructionPath(normalizedPath: string): boolean {
+  if (normalizedPath.length === 0) {
+    return false;
+  }
+  if (normalizedPath === "CLAUDE.md" || normalizedPath.endsWith("/CLAUDE.md")) {
+    return true;
+  }
+  if (normalizedPath === ".claude" || normalizedPath.startsWith(".claude/")) {
+    return true;
+  }
+  return normalizedPath.includes("/.claude/");
 }
 
 export function findForbiddenTrackedInstructionFiles(
   trackedPaths: readonly string[],
 ): string[] {
-  const trackedSet = new Set(
-    trackedPaths.map((entry) => entry.replaceAll("\\", "/").trim()).filter(Boolean),
-  );
-  return FORBIDDEN_TRACKED_INSTRUCTION_FILES.filter((forbidden) => trackedSet.has(forbidden));
+  const violations: string[] = [];
+  const seen = new Set<string>();
+  for (const entry of trackedPaths) {
+    const normalized = normalizeRepoPath(entry);
+    if (normalized.length === 0) {
+      continue;
+    }
+    if (isForbiddenInstructionPath(normalized) && !seen.has(normalized)) {
+      seen.add(normalized);
+      violations.push(normalized);
+    }
+  }
+  return violations.toSorted((a, b) => a.localeCompare(b));
+}
+
+function walkForbiddenInstructionPaths(rootDir: string, relativeDir: string, found: string[]): void {
+  const absoluteDir = join(rootDir, relativeDir);
+  let entries: string[];
+  try {
+    entries = readdirSync(absoluteDir);
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    const relativePath = relativeDir.length === 0 ? entry : `${relativeDir}/${entry}`;
+    const normalized = normalizeRepoPath(relativePath);
+    const absolutePath = join(absoluteDir, entry);
+    let stats: ReturnType<typeof statSync>;
+    try {
+      stats = statSync(absolutePath);
+    } catch {
+      continue;
+    }
+    if (stats.isDirectory()) {
+      if (ON_DISK_WALK_SKIP_DIRS.has(entry)) {
+        continue;
+      }
+      walkForbiddenInstructionPaths(rootDir, relativePath, found);
+      continue;
+    }
+    if (isForbiddenInstructionPath(normalized)) {
+      found.push(normalized);
+    }
+  }
 }
 
 export function findForbiddenInstructionFilesOnDisk(rootDir: string): string[] {
   const found: string[] = [];
-  for (const relativePath of FORBIDDEN_TRACKED_INSTRUCTION_FILES) {
-    try {
-      statSync(join(rootDir, relativePath));
-      found.push(relativePath);
-    } catch {
-      // Path absent — expected in a clean tree.
-    }
-  }
-  return found;
+  walkForbiddenInstructionPaths(rootDir, "", found);
+  return found.toSorted((a, b) => a.localeCompare(b));
 }
 
 export function listGitTrackedPaths(rootDir: string): string[] {

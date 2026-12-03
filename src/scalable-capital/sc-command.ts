@@ -16,7 +16,7 @@ function cliErrorMessage(envelope: ScMachineEnvelope): string {
     : `Scalable CLI command failed (${code})`;
 }
 
-export function assertSuccessEnvelope(
+function assertSuccessEnvelope(
   envelope: ScMachineEnvelope,
   context: ScJsonCommandContext = {},
 ): void {
@@ -39,7 +39,7 @@ export function assertSuccessEnvelope(
   throw new Error(cliErrorMessage(envelope));
 }
 
-export function scChildEnv(config: ScalableCapitalCliConfig): Record<string, string> | undefined {
+function scChildEnv(config: ScalableCapitalCliConfig): Record<string, string> | undefined {
   if (!config.scConfigDir) {
     return undefined;
   }

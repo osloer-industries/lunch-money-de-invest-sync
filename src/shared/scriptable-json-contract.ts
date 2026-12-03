@@ -11,7 +11,7 @@ export const scriptableCliErrorSchema = z.object({
   error: z.string().min(1),
 });
 
-export const brokerLoginEventDataSchema = z.discriminatedUnion("broker", [
+const brokerLoginEventDataSchema = z.discriminatedUnion("broker", [
   z.object({
     kind: z.literal("broker_login"),
     broker: z.literal("trade-republic"),

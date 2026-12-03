@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -11,10 +12,46 @@ export function eslintSonarInstallMarker(): string {
   return path.join(pkgDir, "node_modules", "eslint", "package.json");
 }
 
-export function ensureEslintSonarjsDependencies(runInstall = runNpm): string {
+function lockfileSha256(): string {
+  const lockPath = path.join(pkgDir, "package-lock.json");
+  return createHash("sha256").update(readFileSync(lockPath)).digest("hex");
+}
+
+function installStampPath(): string {
+  return path.join(pkgDir, "node_modules", ".eslint-sonar-lock-sha256");
+}
+
+function readInstallStamp(): string | undefined {
+  const stampPath = installStampPath();
+  try {
+    return readFileSync(stampPath, "utf8").trim();
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeEslintSonarInstallStamp(digest = lockfileSha256()): void {
+  const stampPath = installStampPath();
+  mkdirSync(path.dirname(stampPath), { recursive: true });
+  writeFileSync(stampPath, `${digest}\n`, "utf8");
+}
+
+export function eslintSonarInstallNeedsRefresh(): boolean {
   const marker = eslintSonarInstallMarker();
   if (!existsSync(marker)) {
+    return true;
+  }
+  return readInstallStamp() !== lockfileSha256();
+}
+
+export function ensureEslintSonarjsDependencies(runInstall = runNpm): string {
+  const marker = eslintSonarInstallMarker();
+  if (eslintSonarInstallNeedsRefresh()) {
     runInstall(["ci", "--ignore-scripts"], { cwd: pkgDir, stdio: "inherit" });
+    writeEslintSonarInstallStamp();
+  }
+  if (!existsSync(marker)) {
+    throw new Error(`missing eslint binary at ${marker} after npm ci`);
   }
   return marker;
 }

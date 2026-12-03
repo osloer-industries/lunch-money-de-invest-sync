@@ -4,7 +4,6 @@ const config: KnipConfig = {
   "dependency-cruiser": true,
   workspaces: {
     ".": {
-      ignoreExportsUsedInFile: true,
       entry: [
         "src/categories.ts",
         "src/doctor.ts",
@@ -21,7 +20,6 @@ const config: KnipConfig = {
     "tools/eslint-sonar": {
       entry: ["eslint.config.js"],
       project: ["**/*.{js,mjs}"],
-      ignoreDependencies: ["@eslint/js"],
     },
   },
 };

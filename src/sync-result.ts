@@ -21,7 +21,7 @@ export interface SyncAccountResult {
   readonly balanceFailures?: number;
 }
 
-export interface SyncRunJsonDryRunMeta {
+interface SyncRunJsonDryRunMeta {
   readonly aggregateUncategorisedShare: number;
   readonly uncategorisedShareExceedsThreshold: boolean;
 }

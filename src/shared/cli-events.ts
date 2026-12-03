@@ -1,13 +1,13 @@
 /** Machine-readable broker login moments for assistants (#83). Secrets never appear in events. */
 
-export type TradeRepublicLoginPhase =
+type TradeRepublicLoginPhase =
   | "waiting_for_app_approval"
   | "approval_countdown"
   | "approved"
   | "rejected"
   | "timed_out";
 
-export type ScalableCapitalLoginPhase = "session_needed" | "session_active" | "login_required";
+type ScalableCapitalLoginPhase = "session_needed" | "session_active" | "login_required";
 
 export type BrokerLoginEvent =
   | {

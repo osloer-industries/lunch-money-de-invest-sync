@@ -52,7 +52,7 @@ export function writeStdoutJson(value: unknown): void {
   process.stdout.write(`${JSON.stringify(value)}\n`);
 }
 
-export function scriptableFailureMessage(error: unknown): string {
+function scriptableFailureMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 

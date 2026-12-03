@@ -384,7 +384,7 @@ function suggestedTagLabel(tag: string, owners: readonly CanonicalType[], group:
  * on an empty checkbox). Submitting nothing means "no tags" — never an error, never a silent default.
  * Suggested tags apply only to the types that suggested them; every other tag applies to the group.
  */
-export async function pickTagsForGroup(
+async function pickTagsForGroup(
   prompter: SetupPrompter,
   group: CategoryPromptGroup,
   existingTagNames: readonly string[],

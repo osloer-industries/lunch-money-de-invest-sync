@@ -75,7 +75,19 @@ describe("findForbiddenTrackedInstructionFiles", () => {
         nestedClaudeInstructionPath,
         "AGENTS.md",
       ]),
-    ).toEqual([claudeInstructionPath, nestedClaudeInstructionPath]);
+    ).toEqual([nestedClaudeInstructionPath, claudeInstructionPath]);
+  });
+
+  it("detects CLAUDE.md and .claude/ at nested paths", async () => {
+    const { findForbiddenTrackedInstructionFiles, isForbiddenInstructionPath } = await loadModule();
+    expect(isForbiddenInstructionPath("src/CLAUDE.md")).toBe(true);
+    expect(isForbiddenInstructionPath("src/.claude/settings.json")).toBe(true);
+    expect(findForbiddenTrackedInstructionFiles(["src/nested/CLAUDE.md", "README.md"])).toEqual([
+      "src/nested/CLAUDE.md",
+    ]);
+    expect(findForbiddenTrackedInstructionFiles(["packages/foo/.claude/CLAUDE.md"])).toEqual([
+      "packages/foo/.claude/CLAUDE.md",
+    ]);
   });
 });
 
@@ -104,6 +116,22 @@ describe("findForbiddenInstructionFilesOnDisk", () => {
       mkdirSync(join(tempDir, ".claude"), { recursive: true });
       writeFileSync(join(tempDir, nestedClaudeInstructionPath), "import\n", "utf8");
       expect(findForbiddenInstructionFilesOnDisk(tempDir)).toEqual([nestedClaudeInstructionPath]);
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("walks nested directories for forbidden instruction files", async () => {
+    const { findForbiddenInstructionFilesOnDisk } = await loadModule();
+    const tempDir = mkdtempSync(join(tmpdir(), "no-claude-nested-"));
+    try {
+      mkdirSync(join(tempDir, "src", ".claude"), { recursive: true });
+      writeFileSync(join(tempDir, "src", "CLAUDE.md"), "import\n", "utf8");
+      writeFileSync(join(tempDir, "src", ".claude", "CLAUDE.md"), "import\n", "utf8");
+      expect(findForbiddenInstructionFilesOnDisk(tempDir)).toEqual([
+        "src/.claude/CLAUDE.md",
+        "src/CLAUDE.md",
+      ]);
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }

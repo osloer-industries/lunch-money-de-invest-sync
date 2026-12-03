@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,8 +57,8 @@ function assertLintReportsRule(result: CommandResult, expectedRuleId: string): v
   ).toBe(true);
 }
 
-function runOxlintOnFile(filePath: string): CommandResult {
-  return execCommand(oxlintExecutable, ["-c", oxlintConfig, filePath], repoRoot);
+function runOxlintOnFile(filePath: string, cwd: string = repoRoot, configPath: string = oxlintConfig): CommandResult {
+  return execCommand(oxlintExecutable, ["-c", configPath, filePath], cwd);
 }
 
 function resolveEslintBin(): string {
@@ -72,28 +72,65 @@ function resolveEslintBin(): string {
   return eslintSonarBin;
 }
 
-function runSonarjsOnFile(filePath: string): CommandResult {
+function runSonarjsOnFile(filePath: string, cwd: string = repoRoot): CommandResult {
   return execCommand(
     process.execPath,
     [resolveEslintBin(), "-c", sonarjsConfig, "--no-ignore", filePath],
-    repoRoot,
+    cwd,
   );
 }
 
-function writeTempSrcOxlintSource(source: string, fileName: string): { filePath: string; cleanup: () => void } {
-  const tempDir = mkdtempSync(join(repoRoot, "src", "gate-self-"));
-  const filePath = join(tempDir, fileName);
+function symlinkRepoFile(tempRoot: string, name: string): void {
+  const link = join(tempRoot, name);
+  if (!existsSync(link)) {
+    symlinkSync(join(repoRoot, name), link, "file");
+  }
+}
+
+function symlinkRepoNodeModules(tempRoot: string): void {
+  const link = join(tempRoot, "node_modules");
+  if (!existsSync(link)) {
+    symlinkSync(join(repoRoot, "node_modules"), link, "dir");
+  }
+}
+
+function materializeOxlintConfig(tempRoot: string): string {
+  const dest = join(tempRoot, ".oxlintrc.json");
+  writeFileSync(dest, readFileSync(oxlintConfig, "utf8"), "utf8");
+  const toolsLink = join(tempRoot, "tools");
+  if (!existsSync(toolsLink)) {
+    symlinkSync(join(repoRoot, "tools"), toolsLink, "dir");
+  }
+  return dest;
+}
+
+function writeTempSrcOxlintSource(
+  source: string,
+  fileName: string,
+): { lintTarget: string; cwd: string; oxlintConfig: string; cleanup: () => void } {
+  const tempRoot = mkdtempSync(join(tmpdir(), "gate-self-src-ox-"));
+  const srcDir = join(tempRoot, "src");
+  mkdirSync(srcDir, { recursive: true });
+  const scriptsDir = join(tempRoot, "scripts");
+  mkdirSync(scriptsDir, { recursive: true });
+  writeFileSync(join(scriptsDir, "probe-import.ts"), "export const probe = 1;\n", "utf8");
+  symlinkRepoFile(tempRoot, "tsconfig.json");
+  symlinkRepoNodeModules(tempRoot);
+  const oxlintConfigPath = materializeOxlintConfig(tempRoot);
+  const filePath = join(srcDir, fileName);
   writeFileSync(filePath, source, "utf8");
   return {
-    filePath,
+    lintTarget: join("src", fileName),
+    cwd: tempRoot,
+    oxlintConfig: oxlintConfigPath,
     cleanup: () => {
-      rmSync(tempDir, { recursive: true, force: true });
+      rmSync(tempRoot, { recursive: true, force: true });
     },
   };
 }
 
-function runDepcruiseOnRoots(roots: readonly string[]): CommandResult {
-  return execCommand(depcruiseExecutable, ["--config", depcruiseConfig, "--output-type", "err", ...roots], repoRoot);
+function runDepcruiseOnRoots(roots: readonly string[], cwd = repoRoot): CommandResult {
+  return execCommand(depcruiseExecutable, ["--config", depcruiseConfig, "--output-type", "err", ...roots], cwd);
 }
 
 function assertDepcruiseReportsRule(result: CommandResult, ruleName: string): void {
@@ -107,17 +144,27 @@ function assertDepcruiseReportsRule(result: CommandResult, ruleName: string): vo
 
 function writeTempDepcruiseProbe(
   files: Readonly<Record<string, string>>,
-): { roots: string[]; cleanup: () => void } {
-  const tempDir = mkdtempSync(join(repoRoot, "src", "gate-self-depcruise-"));
+): { roots: string[]; cwd: string; cleanup: () => void } {
+  const tempRoot = mkdtempSync(join(tmpdir(), "gate-self-depcruise-"));
+  const srcDir = join(tempRoot, "src");
+  mkdirSync(srcDir, { recursive: true });
+  const scriptsDir = join(tempRoot, "scripts");
+  mkdirSync(scriptsDir, { recursive: true });
+  writeFileSync(join(scriptsDir, "probe-import.ts"), "export const probe = 1;\n", "utf8");
+  const tsconfigLink = join(tempRoot, "tsconfig.json");
+  if (!existsSync(tsconfigLink)) {
+    symlinkSync(join(repoRoot, "tsconfig.json"), tsconfigLink, "file");
+  }
   for (const [fileName, source] of Object.entries(files)) {
-    const filePath = join(tempDir, fileName);
+    const filePath = join(srcDir, fileName);
     mkdirSync(dirname(filePath), { recursive: true });
     writeFileSync(filePath, source, "utf8");
   }
   return {
-    roots: [tempDir],
+    roots: ["src"],
+    cwd: tempRoot,
     cleanup: () => {
-      rmSync(tempDir, { recursive: true, force: true });
+      rmSync(tempRoot, { recursive: true, force: true });
     },
   };
 }
@@ -134,14 +181,21 @@ function writeTempOxlintSource(source: string, fileName: string): { filePath: st
   };
 }
 
-function writeTempSonarjsSource(source: string, fileName: string): { filePath: string; cleanup: () => void } {
-  const tempDir = mkdtempSync(join(repoRoot, "src", "gate-self-"));
-  const filePath = join(tempDir, fileName);
+function writeTempSonarjsSource(
+  source: string,
+  fileName: string,
+): { filePath: string; cwd: string; cleanup: () => void } {
+  const tempRoot = mkdtempSync(join(tmpdir(), "gate-self-sonar-"));
+  const srcDir = join(tempRoot, "src");
+  mkdirSync(srcDir, { recursive: true });
+  symlinkRepoFile(tempRoot, "tsconfig.json");
+  const filePath = join(srcDir, fileName);
   writeFileSync(filePath, source, "utf8");
   return {
     filePath,
+    cwd: tempRoot,
     cleanup: () => {
-      rmSync(tempDir, { recursive: true, force: true });
+      rmSync(tempRoot, { recursive: true, force: true });
     },
   };
 }
@@ -261,13 +315,13 @@ describe("gate self-tests (allowed type constructs)", () => {
 
 describe("gate self-tests (architecture boundaries)", () => {
   it("rejects src imports from scripts/", () => {
-    const { filePath, cleanup } = writeTempSrcOxlintSource(
-      'import "../scripts/count-suppressions.ts";\n',
+    const { lintTarget, cwd, oxlintConfig: oxConfig, cleanup } = writeTempSrcOxlintSource(
+      'import * as scripts from "../scripts/probe-import.ts";\nexport const used = scripts;\n',
       "uses-scripts.ts",
     );
     try {
       expect.assertions(2);
-      assertLintReportsRule(runOxlintOnFile(filePath), "no-restricted-imports");
+      assertLintReportsRule(runOxlintOnFile(lintTarget, cwd, oxConfig), "no-restricted-imports");
     } finally {
       cleanup();
     }
@@ -276,25 +330,25 @@ describe("gate self-tests (architecture boundaries)", () => {
 
 describe("gate self-tests (dependency-cruiser graph)", () => {
   it("rejects src imports from scripts/", () => {
-    const { roots, cleanup } = writeTempDepcruiseProbe({
-      "leak.ts": 'import "../../scripts/count-suppressions.ts";\nexport const x = 1;\n',
+    const { roots, cwd, cleanup } = writeTempDepcruiseProbe({
+      "leak.ts": 'import "../scripts/probe-import.ts";\nexport const x = 1;\n',
     });
     try {
       expect.assertions(2);
-      assertDepcruiseReportsRule(runDepcruiseOnRoots(roots), "src-not-scripts");
+      assertDepcruiseReportsRule(runDepcruiseOnRoots(roots, cwd), "src-not-scripts");
     } finally {
       cleanup();
     }
   });
 
   it("rejects circular imports", () => {
-    const { roots, cleanup } = writeTempDepcruiseProbe({
+    const { roots, cwd, cleanup } = writeTempDepcruiseProbe({
       "m/a.ts": 'import "./b.js";\nexport const a = 1;\n',
       "m/b.ts": 'import "./a.js";\nexport const b = 1;\n',
     });
     try {
       expect.assertions(2);
-      assertDepcruiseReportsRule(runDepcruiseOnRoots(roots), "no-circular");
+      assertDepcruiseReportsRule(runDepcruiseOnRoots(roots, cwd), "no-circular");
     } finally {
       cleanup();
     }
@@ -319,13 +373,13 @@ describe("gate self-tests (SonarJS shortcuts)", () => {
   it(
     "rejects trivial expect(true) assertions",
     () => {
-      const { filePath, cleanup } = writeTempSonarjsSource(
+      const { filePath, cwd, cleanup } = writeTempSonarjsSource(
         `import { expect, it } from "vitest";\nit("bad", () => { expect(true).toBe(true); });\n`,
         "trivial.test.ts",
       );
       try {
         expect.assertions(2);
-        assertLintReportsRule(runSonarjsOnFile(filePath), "sonarjs/no-trivial-assertions");
+        assertLintReportsRule(runSonarjsOnFile(filePath, cwd), "sonarjs/no-trivial-assertions");
       } finally {
         cleanup();
       }

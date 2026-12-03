@@ -30,7 +30,7 @@ module.exports = {
       severity: "error",
       comment:
         "Move the package to dependencies when src/ needs it at runtime. See AGENTS.md.",
-      from: { path: "^src", pathNot: "\\.test\\.ts$" },
+      from: { path: "^src", pathNot: ["\\.test\\.ts$", "^src/test-support/"] },
       to: { dependencyTypes: ["npm-dev", "npm-no-pkg", "npm-unknown"] },
     },
     {
@@ -45,7 +45,7 @@ module.exports = {
   options: {
     tsPreCompilationDeps: true,
     exclude: {
-      path: ["^(src|scripts|tools)/.*\\.d\\.m?ts$", "^src/gate-self-(?!depcruise)", "^scripts/gate-self-"],
+      path: "^(src|scripts|tools)/.*\\.d\\.m?ts$",
     },
     tsConfig: { fileName: "tsconfig.json" },
     enhancedResolveOptions: {

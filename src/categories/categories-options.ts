@@ -7,7 +7,7 @@ import {
 } from "../shared/scriptable-cli.js";
 import { booleanArg, optionalStringArg, stringListArg } from "../shared/parse-args-values.js";
 
-export type CategoriesCommand = "list" | "edit" | "reapply" | "apply" | "list-lunch-money";
+type CategoriesCommand = "list" | "edit" | "reapply" | "apply" | "list-lunch-money";
 
 export interface CategoriesCliOptions {
   readonly command: CategoriesCommand | null;

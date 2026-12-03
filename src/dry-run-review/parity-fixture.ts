@@ -24,7 +24,7 @@ function parityCategory(id: number, name: string): Category {
   };
 }
 
-export const parityTradeRepublicTransactions: readonly CanonicalTransaction[] = [
+const parityTradeRepublicTransactions: readonly CanonicalTransaction[] = [
   {
     externalId: "trade-republic:dep-1",
     date: "2024-02-01",
@@ -54,7 +54,7 @@ export const parityTradeRepublicTransactions: readonly CanonicalTransaction[] = 
   },
 ];
 
-export const parityScalableCapitalTransactions: readonly CanonicalTransaction[] = [
+const parityScalableCapitalTransactions: readonly CanonicalTransaction[] = [
   {
     externalId: "scalable-capital:dep-1",
     date: "2024-02-10",
@@ -114,7 +114,7 @@ export function paritySyncConfig(): SyncConfig {
   };
 }
 
-export function parityDryRunCollectionClient(): DryRunCollectionClient {
+function parityDryRunCollectionClient(): DryRunCollectionClient {
   return {
     categories: {
       getAll: () =>
