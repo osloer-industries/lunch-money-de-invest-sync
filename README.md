@@ -1,5 +1,3 @@
-<div align="center">
-
 # lunch-money-de-invest-sync
 
 **Sync German investment accounts (Trade Republic, Scalable Capital) into [Lunch Money](https://lunchmoney.app)**
@@ -11,12 +9,9 @@
 
 > **Pre-release (&lt;1.0.0).** APIs, configuration format, and behaviour may change without notice.
 > Not recommended for production or unattended automation you cannot afford to break.
-> See [Versioning and stability](#versioning-and-stability).
-
-> **Local tool.** Sync runs on your machine only. This repository does not store broker credentials,
-> Lunch Money API keys, or `config.json`. There is no hosted sync service and no CI job that calls brokers.
-
-</div>
+> See [Versioning and stability](#versioning-and-stability). **Local tool:** sync runs on your machine only.
+> This repository does not store broker credentials, Lunch Money API keys, or `config.json`.
+> There is no hosted sync service and no CI job that calls brokers.
 
 ---
 
@@ -45,11 +40,13 @@
 Both broker surfaces can change without notice. Payloads are validated with **zod** at the boundary so schema drift
 should fail loudly instead of inserting wrong amounts.
 
-Clean-break broker migrations: Trade Republic via pytr ([#14](https://github.com/osloer-industries/lunch-money-de-invest-sync/issues/14)) and Scalable Capital via scalable-cli ([#15](https://github.com/osloer-industries/lunch-money-de-invest-sync/issues/15)).
+Clean-break broker migrations: Trade Republic via pytr
+([#14](https://github.com/osloer-industries/lunch-money-de-invest-sync/issues/14)) and Scalable Capital via
+scalable-cli ([#15](https://github.com/osloer-industries/lunch-money-de-invest-sync/issues/15)).
 
 ## How it works (local only)
 
-```
+```text
   config.json (gitignored)          OS keychain (Lunch Money API key)
            │                                      │
            └──────────────┬───────────────────────┘
@@ -70,10 +67,15 @@ Clean-break broker migrations: Trade Republic via pytr ([#14](https://github.com
 
 - **Node.js 24** (see [`.nvmrc`](.nvmrc) / [`.node-version`](.node-version)); run `npm ci` after every clone
 - **macOS:** [Homebrew](https://brew.sh) for the Scalable tap (`eval "$(brew shellenv)"` so `brew` is on your PATH)
-- **[uv](https://github.com/astral-sh/uv)** (recommended) to run pytr with a supported Python (3.10+; macOS system Python 3.9 is too old)
-- [Lunch Money](https://lunchmoney.app) developer API key and one **manual account** per broker profile you sync (type investment; synced transactions update **cash** balance, not market value — set starting cash in the Lunch Money UI if needed). Optional extra manual accounts per profile hold the market value and, for Scalable, the overnight savings balance (setup offers to create them)
+- **[uv](https://github.com/astral-sh/uv)** (recommended) to run pytr with a supported Python (3.10+; macOS
+  system Python 3.9 is too old)
+- [Lunch Money](https://lunchmoney.app) developer API key and one **manual account** per broker profile you sync
+  (type investment; synced transactions update **cash** balance, not market value — set starting cash in the
+  Lunch Money UI if needed). Optional extra manual accounts per profile hold market value and, for Scalable,
+  overnight savings balance (setup offers to create them).
 - **Trade Republic:** [pytr](https://github.com/pytr-org/pytr) via `pytr`, `uvx pytr@0.4.10`, or `uv tool install pytr`
-- **Scalable Capital:** official CLI — `brew install ScalableCapital/tap/scalable-cli` (formula name `scalable-cli`, not `sc` alone) after enabling **Profile → Security → Agentic Investing** in the Scalable web app
+- **Scalable Capital:** official CLI — `brew install ScalableCapital/tap/scalable-cli` (formula `scalable-cli`, not
+  `sc` alone) after enabling **Profile → Security → Agentic Investing** in the Scalable web app
 
 ## Quick start
 
@@ -90,20 +92,32 @@ npm run sync -- --dry-run
 npm run sync
 ```
 
-The first time you run `npm run setup`, you paste your Lunch Money API key once; it is stored in your OS keychain (not in `config.json` or a plaintext `.env`). Rotate or remove it with `npm run setup -- --replace-api-key` or `npm run setup -- --clear-api-key`. For scripts/CI you may still set `LUNCH_MONEY_API_KEY` in the environment.
+The first time you run `npm run setup`, you paste your Lunch Money API key once; it is stored in your OS keychain
+(not in `config.json` or a plaintext `.env`). Rotate or remove it with `npm run setup -- --replace-api-key` or
+`npm run setup -- --clear-api-key`. For scripts/CI you may still set `LUNCH_MONEY_API_KEY` in the environment.
 
-For assistants and scripted tooling, commands support `--json`, `--events` (broker login NDJSON on stderr), and `--non-interactive`. See [docs/scriptable-cli.md](docs/scriptable-cli.md) for schemas. Non-interactive category mapping: `npm run categories -- apply --non-interactive --from mapping.json` (or `--map deposit=<categoryId>`).
+For assistants and scripted tooling, commands support `--json`, `--events` (broker login NDJSON on stderr), and
+`--non-interactive`. See [docs/scriptable-cli.md](docs/scriptable-cli.md) for schemas. Non-interactive category
+mapping: `npm run categories -- apply --non-interactive --from mapping.json` (or `--map deposit=<categoryId>`).
 
-`npm run setup` validates your API key, detects `pytr` / `sc` launchers, walks broker login (including `pytr login --v2 --store_credentials` when you consent), saves answers incrementally to `config.json`, and can walk through an interactive **dry-run review** at the end (summary per profile, category drill-down, fix mappings in place) before you sync for real.
+`npm run setup` validates your API key, detects `pytr` / `sc` launchers, walks broker login (including
+`pytr login --v2 --store_credentials` when you consent), saves answers incrementally to `config.json`, and can walk
+through an interactive **dry-run review** at the end (summary per profile, category drill-down, fix mappings in place)
+before you sync for real.
 
-`npm run sync -- --dry-run` uses the same review on a TTY instead of dumping hundreds of preview lines. Use `--since YYYY-MM-DD` (or set `syncSince` in `config.json` during review) to limit how much history you import on the first sync.
+`npm run sync -- --dry-run` uses the same review on a TTY instead of dumping hundreds of preview lines. Use
+`--since YYYY-MM-DD` (or set `syncSince` in `config.json` during review) to limit how much history you import on the
+first sync.
 
 ### Trade Republic privacy notes
 
-- `pytr login --store_credentials` (recommended for unattended sync) writes your **phone number and PIN in plain text** to `~/.pytr/credentials` (mode `0600`). Setup explains this and asks for explicit consent.
-- pytr also stores a session cookie file named `~/.pytr/cookies.<phone-number>.txt` (pytr behaviour). Treat `~/.pytr` as secrets; never commit it.
+- `pytr login --store_credentials` (recommended for unattended sync) writes your **phone number and PIN in plain
+  text** to `~/.pytr/credentials` (mode `0600`). Setup explains this and asks for explicit consent.
+- pytr also stores a session cookie file named `~/.pytr/cookies.<phone-number>.txt` (pytr behaviour). Treat
+  `~/.pytr` as secrets; never commit it.
 
-Use `npm run sync -- --broker trade-republic --account operator-a --dry-run` to limit brokers/owners or preview inserts without POST requests.
+Use `npm run sync -- --broker trade-republic --account operator-a --dry-run` to limit brokers/owners or preview
+inserts without POST requests.
 
 ### Balances and net worth
 
@@ -195,7 +209,8 @@ updating already-synced manual-account rows to match the mapping; run without `-
 
 The `owner` string is a **local label** for logs only (e.g. `operator-a`, `operator-b`). It is not sent to brokers.
 
-The Lunch Money API key is read from the OS keychain after setup (or from the environment for scripts). See [`.env.example`](.env.example) for optional non-secret settings only.
+The Lunch Money API key is read from the OS keychain after setup (or from the environment for scripts). See
+[`.env.example`](.env.example) for optional non-secret settings only.
 
 ## Why these dependencies
 
@@ -219,13 +234,16 @@ field fails loudly with a clear error instead of silently inserting wrong amount
 
 ## Advanced / manual configuration
 
-Prefer [Quick start](#quick-start) (`npm run doctor`, then `npm run setup`). To edit files by hand, copy [`config.example.json`](config.example.json) and run `npm run doctor` before sync. `config.json` is gitignored — do not commit it. Do **not** put the Lunch Money API key in `.env`.
+Prefer [Quick start](#quick-start) (`npm run doctor`, then `npm run setup`). To edit files by hand, copy
+[`config.example.json`](config.example.json) and run `npm run doctor` before sync. `config.json` is gitignored — do
+not commit it. Do **not** put the Lunch Money API key in `.env`.
 
 ### Trade Republic: pytr
 
 1. Install pytr per operator machine ([pytr](https://github.com/pytr-org/pytr); recommended:
    `uvx pytr@0.4.10` or pin via `pytrCommand` in config).
-2. Run `pytr login --v2 --store_credentials` once (interactive; see privacy notes above; data stays in `~/.pytr`, not in this repo).
+2. Run `pytr login --v2 --store_credentials` once (interactive; see privacy notes above; data stays in `~/.pytr`,
+   not in this repo).
 3. Optional: set `pytrHome` when the pytr data dir is not `~/.pytr` (path must end with `/.pytr`).
 4. Run `npm run sync` after setup stored your API key. Re-run pytr login when pytr reports an expired session.
 
@@ -265,9 +283,13 @@ manual account (or clean up legacy rows yourself). Re-running sync on the curren
 
 ## Security model
 
-- **Secrets stay local:** Lunch Money API keys live in the OS keychain (or your shell env for scripts); broker sessions live in pytr/`sc` config dirs.
-- **CI is credential-free:** workflows lint, typecheck, test, audit, and scan code — they never call Lunch Money or brokers. Terminal e2e tests use a local HTTP mock and stub `pytr`/`sc` binaries with anonymised fixtures (`npm run test:e2e`).
-- **CLI sessions stay local:** pytr (`~/.pytr`) and `sc` session files live only on the operator machine; this repo never reads or stores them.
+- **Secrets stay local:** Lunch Money API keys live in the OS keychain (or your shell env for scripts); broker
+  sessions live in pytr/`sc` config dirs.
+- **CI is credential-free:** workflows lint, typecheck, test, audit, and scan code — they never call Lunch Money or
+  brokers. Terminal e2e tests use a local HTTP mock and stub `pytr`/`sc` binaries with anonymised fixtures
+  (`npm run test:e2e`).
+- **CLI sessions stay local:** pytr (`~/.pytr`) and `sc` session files live only on the operator machine; this repo
+  never reads or stores them.
 - **Reporting vulnerabilities:** see [SECURITY.md](SECURITY.md) (private GitHub Security Advisories).
 
 ## Multi-operator usage
@@ -282,7 +304,7 @@ Each operator's `config.json` is independent; nothing is synced through GitHub.
 
 ## Project layout
 
-```
+```text
 src/
   shared/           canonical Transaction type, config loading, shared-card tagging
   lunch-money/      thin wrapper around the official Lunch Money v2 API client
@@ -343,7 +365,8 @@ version (not jump to 1.0.0). Until `1.0.0`:
 Syncs are **manual and opt-in** on your own machine. Trade Republic needs periodic `pytr login`; Scalable needs
 periodic `sc login` on each operator laptop. There is no scheduled or GitHub-hosted sync workflow.
 
-After `npm run setup`, run `npm run sync` when you want fresh transactions. You only need to touch `config.json` manually if you are following the [Advanced](#advanced--manual-configuration) path.
+After `npm run setup`, run `npm run sync` when you want fresh transactions. You only need to touch `config.json`
+manually if you are following the [Advanced](#advanced--manual-configuration) path.
 
 ## Support
 
