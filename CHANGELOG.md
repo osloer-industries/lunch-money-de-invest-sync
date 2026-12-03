@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.10](https://github.com/osloer-industries/lunch-money-de-invest-sync/compare/v0.2.9...v0.2.10) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** override katex to 0.19.1 for markdownlint chain ([#129](https://github.com/osloer-industries/lunch-money-de-invest-sync/issues/129)) ([81a2d4e](https://github.com/osloer-industries/lunch-money-de-invest-sync/commit/81a2d4ed524308d5a600335c87c658e95e0c720f))
+
 ## [0.2.9](https://github.com/osloer-industries/lunch-money-de-invest-sync/compare/v0.2.8...v0.2.9) (2026-12-02)
 
 
