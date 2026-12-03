@@ -6,7 +6,7 @@ import { ensureLunchMoneyApiKeyForCli } from "../shared/bootstrap-lunch-money-ap
 import { createDefaultLunchMoneyApiKeyStore } from "../shared/lunch-money-api-key-store.js";
 import type { LunchMoneyApiKeyStore } from "../shared/lunch-money-api-key-store.js";
 import { tagSharedExpenses } from "../shared/tagging.js";
-import { forEachProfileSequentially } from "../shared/sequential-profiles.js";
+import { forEachSequentially } from "../shared/sequential-profiles.js";
 import type { CanonicalTransaction } from "../shared/transaction.js";
 import type { BrokerCollectors } from "../sync.js";
 import { createLiveCollectors } from "../sync.js";
@@ -36,11 +36,9 @@ import {
 } from "../shared/scriptable-cli.js";
 import { applyMappingMutations, mapsAreEqual } from "./apply-mapping.js";
 
-export type CategoriesLogger = (line: string) => void;
+type CategoriesLogger = (line: string) => void;
 
 type Profile = TradeRepublicProfile | ScalableCapitalProfile;
-
-export type { CategoriesCliClient } from "./categories-cli-client.js";
 
 export interface CategoriesCliDeps {
   readonly readConfig?: typeof readConfigFromDiskForCli;
@@ -198,8 +196,8 @@ async function reapplyMappings(context: ReapplyContext): Promise<void> {
   const plans: ReturnType<typeof planReapplyForAccount>[] = [];
   const allChanges: PlannedReapplyRow[] = [];
 
-  await forEachProfileSequentially(jobs, async (job) => {
-    await forEachProfileSequentially(job.profiles, async (profile) => {
+  await forEachSequentially(jobs, async (job) => {
+    await forEachSequentially(job.profiles, async (profile) => {
       const mapped = await mappedTransactionsForProfile(config, job.collect, profile);
       const tagNames = [...new Set(mapped.flatMap((tx) => tx.tags ?? []))];
       const resolved = await resolveTagIds(client, tagNames);

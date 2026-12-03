@@ -59,7 +59,7 @@ export interface TypeGroup {
 
 const GROUP_KEY_SEP = "\x1f";
 
-export function typeGroupKey(group: Pick<TypeGroup, "canonicalType" | "brokerSubtype" | "source">): string {
+function typeGroupKey(group: Pick<TypeGroup, "canonicalType" | "brokerSubtype" | "source">): string {
   return [group.source, group.canonicalType, group.brokerSubtype].join(GROUP_KEY_SEP);
 }
 

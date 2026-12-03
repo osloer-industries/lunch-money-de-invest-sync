@@ -9,7 +9,7 @@ import { statusOk, statusWarn } from "./setup-status.js";
 
 const CONFIG_FILENAME = "config.json";
 
-export function configJsonPath(cwd: string = process.cwd()): string {
+function configJsonPath(cwd: string = process.cwd()): string {
   return path.join(cwd, CONFIG_FILENAME);
 }
 

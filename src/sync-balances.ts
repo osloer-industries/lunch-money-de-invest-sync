@@ -7,7 +7,7 @@ import {
 } from "./lunch-money/manual-account-balance.js";
 
 /** Lunch Money cash may drift from the broker by rounding; anything above this is reported. */
-export const CASH_RECONCILIATION_TOLERANCE = 1;
+const CASH_RECONCILIATION_TOLERANCE = 1;
 
 type BalanceOptionalAccountIds = Partial<{
   readonly holdingsAccountId: number;

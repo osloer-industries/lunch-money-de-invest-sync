@@ -2,7 +2,7 @@ import type { CanonicalTransaction } from "../shared/transaction.js";
 import type { TransactionsApi } from "./upsert.js";
 import { toLunchMoneyV2Amount } from "./upsert.js";
 
-export interface DryRunLine {
+interface DryRunLine {
   readonly externalId: string;
   readonly date: string;
   readonly amount: number;

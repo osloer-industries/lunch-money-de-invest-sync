@@ -5,7 +5,7 @@ import type { LunchMoneyApiKeyStore } from "./lunch-money-api-key-store.js";
 import { createDefaultLunchMoneyApiKeyStore } from "./lunch-money-api-key-store.js";
 import { existsSync, readFileSync } from "node:fs";
 
-export function lunchMoneyApiKeyConfiguredInProcessEnv(): boolean {
+function lunchMoneyApiKeyConfiguredInProcessEnv(): boolean {
   const fromEnv = process.env["LUNCH_MONEY_API_KEY"]?.trim() ?? "";
   return fromEnv.length > 0;
 }
@@ -94,5 +94,3 @@ export async function ensureLunchMoneyApiKeyForCli(
   await bootstrapLunchMoneyApiKey(store);
   requireLunchMoneyApiKeyInProcessEnv();
 }
-
-export { stripApiKeyFromDotenvFile } from "./dotenv-api-key.js";

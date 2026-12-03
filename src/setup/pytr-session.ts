@@ -1,7 +1,7 @@
 import type { SubprocessRunResult } from "../shared/subprocess-cli.js";
 
 /** pytr login/export flags: app-approval flow only (`--v2`). */
-export function appendPytrV2Flag(argv: readonly string[]): string[] {
+function appendPytrV2Flag(argv: readonly string[]): string[] {
   return [...argv, "--v2"];
 }
 

@@ -1,5 +1,5 @@
 import path from "node:path";
-import { groupTypeObservations, type TypeGroup, type TypeObservation } from "./canonical-type.js";
+import { type TypeGroup } from "./canonical-type.js";
 import { anonymizeTypeExample } from "./anonymize.js";
 
 export interface TypeSummaryDocument {
@@ -30,10 +30,6 @@ export function buildTypeSummaryFromGroups(groups: readonly TypeGroup[]): TypeSu
     generatedAt: new Date().toISOString(),
     groups: typeGroupsToSummaryRows(groups),
   };
-}
-
-export function buildTypeSummaryDocument(observations: readonly TypeObservation[]): TypeSummaryDocument {
-  return buildTypeSummaryFromGroups(groupTypeObservations(observations));
 }
 
 export function serializeTypeSummaryFromGroups(groups: readonly TypeGroup[]): string {

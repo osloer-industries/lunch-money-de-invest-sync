@@ -27,7 +27,7 @@ import {
 import { existsSync, readFileSync } from "node:fs";
 import { chmod, writeFile } from "node:fs/promises";
 import { runCliModuleMain } from "./shared/cli-main.js";
-import { forEachProfileSequentially } from "./shared/sequential-profiles.js";
+import { forEachSequentially } from "./shared/sequential-profiles.js";
 import { detectFirstSyncForAccount } from "./lunch-money/first-sync-for-account.js";
 import { createNdjsonEventWriter, type BrokerLoginEventSink } from "./shared/cli-events.js";
 import { emitScriptableCliFailure, writeStdoutJson } from "./shared/scriptable-cli.js";
@@ -379,7 +379,7 @@ export async function runSync(
   ] as const;
   const accounts: SyncAccountResult[] = [];
   let balanceFailures = 0;
-  await forEachProfileSequentially(brokerSyncJobs, async (job) => {
+  await forEachSequentially(brokerSyncJobs, async (job) => {
     balanceFailures += await syncProfilesForBroker(
       job.profiles,
       job.source,
@@ -425,7 +425,7 @@ async function syncProfilesForBroker<T extends BalanceTrackedProfile>(
   jsonAccounts: SyncAccountResult[],
 ): Promise<number> {
   let failures = 0;
-  await forEachProfileSequentially(profiles, async (profile) => {
+  await forEachSequentially(profiles, async (profile) => {
     let transactions = await collect(profile);
     if (context.since) {
       transactions = filterTransactionsSince(transactions, context.since);

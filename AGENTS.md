@@ -53,14 +53,12 @@ These rules apply to every agent (Cursor, Grok Bot, any other) working in this r
 - Use the Node.js 24 version declared by `.nvmrc` and `.node-version`.
 - Install reproducibly with `npm ci`. Use `npm install --save-exact` when a
   dependency intentionally changes, then commit `package-lock.json`.
-- Run `npm run check` before **every push** (`npm run precommit` is identical). This runs
-  Oxlint (including Sonar-aligned `require-await` / `no-await-in-loop`), the shrink-only
-  suppression baseline (`npm run lint:suppressions`), `eslint-plugin-sonarjs` recommended rules,
-  `npm run lint:dup` (jscpd at **3%** duplicated lines via `.jscpd.json`, aligned with the
-  SonarCloud duplicated-lines-on-new-code gate), `npm run lint:md` (markdownlint-cli2) and
-  `npm run lint:md-links` ([`@osloer-industries/markdown-link-check`](https://github.com/osloer-industries/markdown-link-check)),
-  TypeScript, coverage, and the production build.
-  A lefthook `pre-commit` hook runs the same command via `npm run prepare`.
+- Run `npm run check` before **every push**. That runs `check:no-claude-md`, `lint:deps`
+  (dependency-cruiser on the TypeScript parser), markdown checks, `precommit` (Oxlint including
+  Sonar-aligned `require-await` / `no-await-in-loop`, shrink-only suppression baseline, SonarJS,
+  jscpd, typecheck, unit tests), coverage, build, and `lint:knip`. Use `npm run check:fast` for a
+  quicker loop (skips coverage, build, knip, markdown, and duplicate detection).
+  A lefthook `pre-commit` hook runs `npm run precommit` via `npm run prepare`.
 - The only documented lint override is the existing `no-await-in-loop` carve-out for broker pagination/sync.
 - Run `npm audit --omit=dev` whenever dependencies or the lockfile change.
 - Dependabot `github-actions` on `/` bumps org reusable refs together with Action SHAs.

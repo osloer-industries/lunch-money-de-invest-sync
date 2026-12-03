@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 
 /** Trusted directories when resolving a relative CLI name (never the parent process PATH). */
-export const TRUSTED_CLI_SEARCH_DIRS = [
+const TRUSTED_CLI_SEARCH_DIRS = [
   "/opt/homebrew/bin",
   "/usr/local/sbin",
   "/usr/local/bin",
@@ -96,7 +96,7 @@ export function trustedSearchDirs(extraDir?: string): readonly string[] {
   return dirs;
 }
 
-export function buildFixedPath(executablePath?: string, extraSearchDir?: string): string {
+function buildFixedPath(executablePath?: string, extraSearchDir?: string): string {
   const entries = new Set<string>(trustedSearchDirs(extraSearchDir));
   if (executablePath && path.isAbsolute(executablePath)) {
     entries.add(path.dirname(executablePath));
@@ -124,7 +124,7 @@ export function buildCliSpawnEnv(
   return env;
 }
 
-export function resolveExecutableInTrustedDirs(
+function resolveExecutableInTrustedDirs(
   executable: string,
   notFoundMessage: string,
   extraSearchDir?: string,
@@ -147,7 +147,7 @@ export interface SubprocessRunResult {
   readonly exitCode: number;
 }
 
-export interface SubprocessRunOptions {
+interface SubprocessRunOptions {
   readonly timeoutMs?: number;
   readonly extraSearchDir?: string;
   /** Called with each complete stdout/stderr line as it arrives (output is still captured). */
@@ -175,7 +175,7 @@ export function createLineSplitter(onLine: (line: string) => void): { push(chunk
   };
 }
 
-export interface PrefixCliRunner {
+interface PrefixCliRunner {
   run(
     argv: readonly string[],
     env?: Readonly<Record<string, string>>,
@@ -183,7 +183,7 @@ export interface PrefixCliRunner {
   ): Promise<SubprocessRunResult>;
 }
 
-export function createArgvPrefixCliRunner(
+function createArgvPrefixCliRunner(
   command: readonly string[],
   resolvePrefix: (command: readonly string[]) => readonly string[],
   run: typeof runSubprocess,
@@ -225,8 +225,8 @@ export function resolveScExecutable(binaryPath: string): string {
   );
 }
 
-export type PytrCliRunResult = SubprocessRunResult;
-export type ScCliRunResult = SubprocessRunResult;
+type PytrCliRunResult = SubprocessRunResult;
+type ScCliRunResult = SubprocessRunResult;
 
 /** Injectable wrapper around a pytr argv prefix (e.g. `pytr` or `uvx` + `pytr`). */
 export interface PytrCliRunner {
@@ -266,7 +266,7 @@ export function createScCliRunner(
   };
 }
 
-export function runSubprocess(
+function runSubprocess(
   executable: string,
   argv: readonly string[],
   extraEnv?: Readonly<Record<string, string>>,

@@ -28,18 +28,8 @@ export interface SetupFilesystem {
   chmod(path: string, mode: number): Promise<void>;
 }
 
-export interface ManualAccountSummary {
-  readonly id: number;
-  readonly name: string;
-}
-
-export interface ScPortfolioSummary {
-  readonly id: string;
-  readonly name: string;
-}
-
 /** Read-only slice of the tags API: setup lists existing tags; sync creates missing ones on insert. */
-export interface SetupTagsApi {
+interface SetupTagsApi {
   getAll(): Promise<ReadonlyArray<{ readonly name: string }>>;
 }
 
@@ -54,7 +44,7 @@ export interface SetupBrokerRunners {
   readonly pytr?: PytrCliRunner;
 }
 
-export interface WrittenSetupFiles {
+interface WrittenSetupFiles {
   readonly configPath: string;
   readonly envPath: string;
 }

@@ -1,7 +1,7 @@
 import { AsyncEntry } from "@napi-rs/keyring";
 
-export const LUNCH_MONEY_API_KEY_SERVICE = "lunch-money-de-invest-sync";
-export const LUNCH_MONEY_API_KEY_ACCOUNT = "lunch-money-api-key";
+const LUNCH_MONEY_API_KEY_SERVICE = "lunch-money-de-invest-sync";
+const LUNCH_MONEY_API_KEY_ACCOUNT = "lunch-money-api-key";
 
 export interface LunchMoneyApiKeyStore {
   get(): Promise<string | null>;
@@ -32,7 +32,7 @@ async function withKeychainAccess<T>(action: string, run: () => Promise<T>): Pro
   }
 }
 
-export class KeyringLunchMoneyApiKeyStore implements LunchMoneyApiKeyStore {
+class KeyringLunchMoneyApiKeyStore implements LunchMoneyApiKeyStore {
   get(): Promise<string | null> {
     return withKeychainAccess("reading the Lunch Money API key", () => lunchMoneyApiKeyEntry().getPassword());
   }

@@ -1,14 +1,20 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import path from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+
+import { eslintSonarInstallMarker } from "./lint-sonarjs.js";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const oxlintConfig = join(repoRoot, ".oxlintrc.json");
 const oxlintExecutable = join(repoRoot, "node_modules", ".bin", "oxlint");
 const sonarjsConfig = join(repoRoot, "tools/eslint-sonar/eslint.config.js");
+const depcruiseConfig = join(repoRoot, ".dependency-cruiser.cjs");
+const depcruiseExecutable = join(repoRoot, "node_modules", ".bin", "depcruise");
+const tsxExecutable = join(repoRoot, "node_modules", ".bin", "tsx");
 
 type CommandResult = {
   status: number;
@@ -52,40 +58,129 @@ function assertLintReportsRule(result: CommandResult, expectedRuleId: string): v
   ).toBe(true);
 }
 
-function runOxlintOnFile(filePath: string): CommandResult {
-  return execCommand(oxlintExecutable, ["-c", oxlintConfig, filePath], repoRoot);
-}
-
-const eslintSonarBin = join(repoRoot, "tools", "eslint-sonar", "node_modules", "eslint", "bin", "eslint.js");
-
-function ensureEslintSonarReady(): void {
-  if (existsSync(eslintSonarBin)) {
-    return;
-  }
-  const install = execCommand(
-    "npm",
-    ["ci", "--ignore-scripts", "--prefix", join(repoRoot, "tools", "eslint-sonar")],
-    repoRoot,
-  );
-  if (install.status !== 0) {
-    throw new Error(`eslint-sonar install failed (status ${install.status}):\n${install.output}`);
-  }
-  if (!existsSync(eslintSonarBin)) {
-    throw new Error(`missing eslint binary at ${eslintSonarBin}`);
-  }
+function runOxlintOnFile(filePath: string, cwd: string = repoRoot, configPath: string = oxlintConfig): CommandResult {
+  return execCommand(oxlintExecutable, ["-c", configPath, filePath], cwd);
 }
 
 function resolveEslintBin(): string {
-  ensureEslintSonarReady();
+  const marker = eslintSonarInstallMarker();
+  const eslintSonarBin = join(dirname(marker), "bin", "eslint.js");
+  if (!existsSync(eslintSonarBin)) {
+    throw new Error(
+      `missing eslint binary at ${eslintSonarBin} — run npm ci --prefix tools/eslint-sonar or vitest globalSetup`,
+    );
+  }
   return eslintSonarBin;
 }
 
-function runSonarjsOnFile(filePath: string): CommandResult {
+function runSonarjsOnFile(filePath: string, cwd: string = repoRoot, configPath: string = sonarjsConfig): CommandResult {
   return execCommand(
     process.execPath,
-    [resolveEslintBin(), "-c", sonarjsConfig, "--no-ignore", filePath],
-    repoRoot,
+    [resolveEslintBin(), "-c", configPath, "--no-ignore", filePath],
+    cwd,
   );
+}
+
+function mkRepoGateSelfDir(prefix: string): string {
+  return mkdtempSync(join(repoRoot, prefix));
+}
+
+function materializeSonarjsWorkspaceConfig(): string {
+  const eslintSonarDir = join(repoRoot, "tools/eslint-sonar");
+  const template = readFileSync(sonarjsConfig, "utf8");
+  const patched = template.replace('files: ["src/**/*.ts"]', 'files: ["gate-self-*/src/**/*.ts"]');
+  const dest = join(eslintSonarDir, ".eslint-gate-self.generated.mjs");
+  writeFileSync(dest, patched, "utf8");
+  return dest;
+}
+
+function symlinkRepoFile(tempRoot: string, name: string): void {
+  const link = join(tempRoot, name);
+  if (!existsSync(link)) {
+    symlinkSync(join(repoRoot, name), link, "file");
+  }
+}
+
+function symlinkRepoNodeModules(tempRoot: string): void {
+  const link = join(tempRoot, "node_modules");
+  if (!existsSync(link)) {
+    symlinkSync(join(repoRoot, "node_modules"), link, "dir");
+  }
+}
+
+function materializeOxlintConfig(tempRoot: string): string {
+  const dest = join(tempRoot, ".oxlintrc.json");
+  writeFileSync(dest, readFileSync(oxlintConfig, "utf8"), "utf8");
+  const toolsLink = join(tempRoot, "tools");
+  if (!existsSync(toolsLink)) {
+    symlinkSync(join(repoRoot, "tools"), toolsLink, "dir");
+  }
+  return dest;
+}
+
+function writeTempSrcOxlintSource(
+  source: string,
+  fileName: string,
+): { lintTarget: string; cwd: string; oxlintConfig: string; cleanup: () => void } {
+  const tempRoot = mkRepoGateSelfDir("gate-self-ox-");
+  const srcDir = join(tempRoot, "src");
+  mkdirSync(srcDir, { recursive: true });
+  const scriptsDir = join(tempRoot, "scripts");
+  mkdirSync(scriptsDir, { recursive: true });
+  writeFileSync(join(scriptsDir, "probe-import.ts"), "export const probe = 1;\n", "utf8");
+  symlinkRepoFile(tempRoot, "tsconfig.json");
+  symlinkRepoNodeModules(tempRoot);
+  const oxlintConfigPath = materializeOxlintConfig(tempRoot);
+  const filePath = join(srcDir, fileName);
+  writeFileSync(filePath, source, "utf8");
+  return {
+    lintTarget: join("src", fileName),
+    cwd: tempRoot,
+    oxlintConfig: oxlintConfigPath,
+    cleanup: () => {
+      rmSync(tempRoot, { recursive: true, force: true });
+    },
+  };
+}
+
+function runDepcruiseOnRoots(roots: readonly string[], cwd = repoRoot): CommandResult {
+  return execCommand(depcruiseExecutable, ["--config", depcruiseConfig, "--output-type", "err", ...roots], cwd);
+}
+
+function assertDepcruiseReportsRule(result: CommandResult, ruleName: string): void {
+  expect.hasAssertions();
+  expect(result.status, `expected exit non-zero, got ${result.status}\n${result.output}`).not.toBe(0);
+  expect(
+    result.output.includes(ruleName),
+    `expected rule ${ruleName} in output:\n${result.output}`,
+  ).toBe(true);
+}
+
+function writeTempDepcruiseProbe(
+  files: Readonly<Record<string, string>>,
+): { roots: string[]; cwd: string; cleanup: () => void } {
+  const tempRoot = mkdtempSync(join(tmpdir(), "gate-self-depcruise-"));
+  const srcDir = join(tempRoot, "src");
+  mkdirSync(srcDir, { recursive: true });
+  const scriptsDir = join(tempRoot, "scripts");
+  mkdirSync(scriptsDir, { recursive: true });
+  writeFileSync(join(scriptsDir, "probe-import.ts"), "export const probe = 1;\n", "utf8");
+  const tsconfigLink = join(tempRoot, "tsconfig.json");
+  if (!existsSync(tsconfigLink)) {
+    symlinkSync(join(repoRoot, "tsconfig.json"), tsconfigLink, "file");
+  }
+  for (const [fileName, source] of Object.entries(files)) {
+    const filePath = join(srcDir, fileName);
+    mkdirSync(dirname(filePath), { recursive: true });
+    writeFileSync(filePath, source, "utf8");
+  }
+  return {
+    roots: ["src"],
+    cwd: tempRoot,
+    cleanup: () => {
+      rmSync(tempRoot, { recursive: true, force: true });
+    },
+  };
 }
 
 function writeTempOxlintSource(source: string, fileName: string): { filePath: string; cleanup: () => void } {
@@ -100,14 +195,22 @@ function writeTempOxlintSource(source: string, fileName: string): { filePath: st
   };
 }
 
-function writeTempSonarjsSource(source: string, fileName: string): { filePath: string; cleanup: () => void } {
-  const tempDir = mkdtempSync(join(repoRoot, "src", "gate-self-"));
-  const filePath = join(tempDir, fileName);
+function writeTempSonarjsSource(
+  source: string,
+  fileName: string,
+): { lintTarget: string; eslintConfig: string; cleanup: () => void } {
+  const tempRoot = mkRepoGateSelfDir("gate-self-sonar-");
+  const srcDir = join(tempRoot, "src");
+  mkdirSync(srcDir, { recursive: true });
+  const eslintConfig = materializeSonarjsWorkspaceConfig();
+  const filePath = join(srcDir, fileName);
   writeFileSync(filePath, source, "utf8");
+  const lintTarget = relative(repoRoot, filePath).split(path.sep).join("/");
   return {
-    filePath,
+    lintTarget,
+    eslintConfig,
     cleanup: () => {
-      rmSync(tempDir, { recursive: true, force: true });
+      rmSync(tempRoot, { recursive: true, force: true });
     },
   };
 }
@@ -156,6 +259,12 @@ describe("gate self-tests (oxlint escape hatches)", () => {
       "/* eslint-disable */\nexport const value: any = 1;\n",
       "eslint-disable.ts",
       "unicorn/no-abusive-eslint-disable",
+    ],
+    [
+      "empty catch",
+      "export function swallow(): void {\n  try {\n    throw new Error(\"fail\");\n  } catch {}\n}\n",
+      "empty-catch.ts",
+      "no-empty",
     ],
     [
       "upcast as",
@@ -219,21 +328,76 @@ describe("gate self-tests (allowed type constructs)", () => {
   });
 });
 
-describe("gate self-tests (SonarJS shortcuts)", () => {
-  beforeAll(() => {
-    ensureEslintSonarReady();
-  }, 120_000);
+describe("gate self-tests (architecture boundaries)", () => {
+  it("rejects src imports from scripts/", () => {
+    const { lintTarget, cwd, oxlintConfig: oxConfig, cleanup } = writeTempSrcOxlintSource(
+      'import * as scripts from "../scripts/probe-import.ts";\nexport const used = scripts;\n',
+      "uses-scripts.ts",
+    );
+    try {
+      expect.assertions(2);
+      assertLintReportsRule(runOxlintOnFile(lintTarget, cwd, oxConfig), "no-restricted-imports");
+    } finally {
+      cleanup();
+    }
+  });
+});
 
+describe("gate self-tests (dependency-cruiser graph)", () => {
+  it("rejects src imports from scripts/", () => {
+    const { roots, cwd, cleanup } = writeTempDepcruiseProbe({
+      "leak.ts": 'import "../scripts/probe-import.ts";\nexport const x = 1;\n',
+    });
+    try {
+      expect.assertions(2);
+      assertDepcruiseReportsRule(runDepcruiseOnRoots(roots, cwd), "src-not-scripts");
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("rejects circular imports", () => {
+    const { roots, cwd, cleanup } = writeTempDepcruiseProbe({
+      "m/a.ts": 'import "./b.js";\nexport const a = 1;\n',
+      "m/b.ts": 'import "./a.js";\nexport const b = 1;\n',
+    });
+    try {
+      expect.assertions(2);
+      assertDepcruiseReportsRule(runDepcruiseOnRoots(roots, cwd), "no-circular");
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("fails when cruising zero modules (empty scope)", () => {
+    const emptyDir = mkdtempSync(join(tmpdir(), "gate-self-depcruise-empty-"));
+    try {
+      const depcruiseOnly = runDepcruiseOnRoots([emptyDir]);
+      expect(depcruiseOnly.status, "depcruise alone false-greens empty scope").toBe(0);
+
+      const lintResult = execCommand(tsxExecutable, ["scripts/lint-deps.ts", emptyDir], repoRoot);
+      expect(lintResult.status).toBe(1);
+      expect(lintResult.output).toMatch(/0 modules/);
+    } finally {
+      rmSync(emptyDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("gate self-tests (SonarJS shortcuts)", () => {
   it(
     "rejects trivial expect(true) assertions",
     () => {
-      const { filePath, cleanup } = writeTempSonarjsSource(
+      const { lintTarget, eslintConfig, cleanup } = writeTempSonarjsSource(
         `import { expect, it } from "vitest";\nit("bad", () => { expect(true).toBe(true); });\n`,
         "trivial.test.ts",
       );
       try {
         expect.assertions(2);
-        assertLintReportsRule(runSonarjsOnFile(filePath), "sonarjs/no-trivial-assertions");
+        assertLintReportsRule(
+          runSonarjsOnFile(lintTarget, repoRoot, eslintConfig),
+          "sonarjs/no-trivial-assertions",
+        );
       } finally {
         cleanup();
       }

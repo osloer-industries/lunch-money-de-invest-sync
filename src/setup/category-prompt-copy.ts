@@ -8,7 +8,7 @@ export interface CategoryTraitFields {
   readonly exclude_from_totals: boolean;
 }
 
-export function describeCategoryTraits(suggestion: CategoryTraitFields): string {
+function describeCategoryTraits(suggestion: CategoryTraitFields): string {
   const traits: string[] = [];
   if (suggestion.is_income) {
     traits.push("counts as income");

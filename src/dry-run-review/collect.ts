@@ -6,7 +6,7 @@ import type { SyncBroker } from "../sync-options.js";
 import { filterSyncConfig } from "../sync-options.js";
 import { tagSharedExpenses } from "../shared/tagging.js";
 import type { BrokerSource, CanonicalTransaction } from "../shared/transaction.js";
-import { forEachProfileSequentially } from "../shared/sequential-profiles.js";
+import { forEachSequentially } from "../shared/sequential-profiles.js";
 import type { TransactionsApi } from "../lunch-money/upsert.js";
 import { buildDryRunProfileSummary, buildDryRunReviewSummary } from "./build-summary.js";
 import { brokerBalanceLines } from "./balance-lines.js";
@@ -116,7 +116,7 @@ interface CollectForBrokerParams<T extends { owner: string; lunchMoneyAssetId: n
 async function collectForBroker<T extends { owner: string; lunchMoneyAssetId: number }>(
   params: CollectForBrokerParams<T>,
 ): Promise<void> {
-  await forEachProfileSequentially(params.profiles, async (profile) => {
+  await forEachSequentially(params.profiles, async (profile) => {
     params.stepCounter.value += 1;
     params.summaries.push(
       await collectProfileSummary({

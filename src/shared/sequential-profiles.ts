@@ -10,9 +10,6 @@ export async function forEachSequentially<TItem>(
   await items.reduce<Promise<void>>((chain, item) => chain.then(() => run(item)), Promise.resolve());
 }
 
-/** @see forEachSequentially — same contract for configured broker profiles. */
-export const forEachProfileSequentially = forEachSequentially;
-
 export interface RepeatConfirmedPrompter {
   confirm(message: string, defaultValue?: boolean): Promise<boolean>;
 }

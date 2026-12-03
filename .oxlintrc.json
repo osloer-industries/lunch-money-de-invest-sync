@@ -33,17 +33,12 @@
     "osloer/no-definite-assignment": "error",
     "typescript/no-non-null-assertion": "error",
     "unicorn/no-abusive-eslint-disable": "error",
+    "no-empty": ["error", { "allowEmptyCatch": false }],
     "vitest/no-focused-tests": "error"
   },
   "overrides": [
     {
-      "files": ["src/test-support/**"],
-      "rules": {
-        "vitest/require-mock-type-parameters": "off"
-      }
-    },
-    {
-      "files": ["**/*.test.ts", "**/*.spec.ts"],
+      "files": ["**/*.test.ts", "**/*.spec.ts", "src/test-support/**"],
       "rules": {
         "max-lines-per-function": "off",
         "max-params": "off",
@@ -58,7 +53,28 @@
         "eslint/no-await-in-loop": "off",
         "eslint/max-params": "off"
       }
+    },
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/scripts/**"],
+                "message": "src/ must not import from scripts/ (see AGENTS.md)."
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
-  "ignorePatterns": ["dist/**", "coverage/**", "node_modules/**"]
+  "ignorePatterns": [
+    "dist/**",
+    "coverage/**",
+    "node_modules/**",
+    "tools/eslint-sonar/node_modules/**"
+  ]
 }

@@ -27,12 +27,6 @@ export interface CanonicalTransaction {
 
 export type BrokerSource = "trade-republic" | "scalable-capital";
 
-/** One person's brokerage account, mapped to a Lunch Money manual asset. */
-export interface SyncTarget {
-  owner: string;
-  lunchMoneyAssetId: number;
-}
-
 /**
  * Structurally validates a broker's currency code before it's trusted as a Lunch Money
  * `Currency` literal (a 150+ member union we don't want to duplicate here). Actual

@@ -39,10 +39,6 @@ export function parseScriptableFlags(argv: readonly string[]): {
   };
 }
 
-export function stripScriptableArgv(argv: readonly string[]): readonly string[] {
-  return argv.filter((arg) => arg !== "--json" && arg !== "--events" && arg !== "--non-interactive");
-}
-
 export function assertInteractiveTerminal(commandLabel: string, nonInteractive: boolean): void {
   if (nonInteractive || process.stdin.isTTY) {
     return;
@@ -56,7 +52,7 @@ export function writeStdoutJson(value: unknown): void {
   process.stdout.write(`${JSON.stringify(value)}\n`);
 }
 
-export function scriptableFailureMessage(error: unknown): string {
+function scriptableFailureMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 

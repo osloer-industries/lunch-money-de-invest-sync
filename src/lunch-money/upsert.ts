@@ -4,7 +4,7 @@ import type {
 } from "@lunch-money/lunch-money-js-v2";
 import type { CanonicalTransaction } from "../shared/transaction.js";
 
-export interface TransactionListItem {
+interface TransactionListItem {
   readonly external_id?: string | null;
 }
 

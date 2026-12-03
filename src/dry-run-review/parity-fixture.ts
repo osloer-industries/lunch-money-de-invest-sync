@@ -4,9 +4,6 @@ import type { SyncConfig } from "../shared/config.js";
 import type { CanonicalTransaction } from "../shared/transaction.js";
 import type { DryRunCollectionClient } from "./collect.js";
 import type { LunchMoneySyncClient } from "../sync.js";
-
-export type ParityDryRunClient = LunchMoneySyncClient;
-
 /** Shared broker + Lunch Money fake data for terminal vs JSON dry-run parity tests. */
 function parityCategory(id: number, name: string): Category {
   return {
@@ -27,7 +24,7 @@ function parityCategory(id: number, name: string): Category {
   };
 }
 
-export const parityTradeRepublicTransactions: readonly CanonicalTransaction[] = [
+const parityTradeRepublicTransactions: readonly CanonicalTransaction[] = [
   {
     externalId: "trade-republic:dep-1",
     date: "2024-02-01",
@@ -57,7 +54,7 @@ export const parityTradeRepublicTransactions: readonly CanonicalTransaction[] = 
   },
 ];
 
-export const parityScalableCapitalTransactions: readonly CanonicalTransaction[] = [
+const parityScalableCapitalTransactions: readonly CanonicalTransaction[] = [
   {
     externalId: "scalable-capital:dep-1",
     date: "2024-02-10",
@@ -117,7 +114,7 @@ export function paritySyncConfig(): SyncConfig {
   };
 }
 
-export function parityDryRunCollectionClient(): DryRunCollectionClient {
+function parityDryRunCollectionClient(): DryRunCollectionClient {
   return {
     categories: {
       getAll: () =>
