@@ -4,9 +4,6 @@ import type { SyncConfig } from "../shared/config.js";
 import type { CanonicalTransaction } from "../shared/transaction.js";
 import type { DryRunCollectionClient } from "./collect.js";
 import type { LunchMoneySyncClient } from "../sync.js";
-
-export type ParityDryRunClient = LunchMoneySyncClient;
-
 /** Shared broker + Lunch Money fake data for terminal vs JSON dry-run parity tests. */
 function parityCategory(id: number, name: string): Category {
   return {

@@ -18,7 +18,7 @@ export function stubCategoriesApi(): LunchMoneyClient["categories"] {
   };
 }
 
-export type CategoryMappingSetupClientOverrides = {
+type CategoryMappingSetupClientOverrides = {
   categories?: Partial<CategoryMappingSetupClient["categories"]>;
   tags?: Partial<NonNullable<CategoryMappingSetupClient["tags"]>>;
 };

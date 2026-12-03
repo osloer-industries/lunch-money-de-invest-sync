@@ -5,7 +5,7 @@ import {
   fetchScalableSummariesForProfile,
   fetchTradeRepublicEventsForProfile,
 } from "./broker-profile-transport.js";
-import { forEachProfileSequentially } from "./sequential-profiles.js";
+import { forEachSequentially } from "./sequential-profiles.js";
 
 async function observationsForProfiles<TProfile, TRaw>(
   profiles: readonly TProfile[],
@@ -13,7 +13,7 @@ async function observationsForProfiles<TProfile, TRaw>(
   observe: (raw: TRaw) => TypeObservation[],
 ): Promise<TypeObservation[]> {
   const collected: TypeObservation[] = [];
-  await forEachProfileSequentially(profiles, async (profile) => {
+  await forEachSequentially(profiles, async (profile) => {
     const raw = await fetchRaw(profile);
     collected.push(...observe(raw));
   });

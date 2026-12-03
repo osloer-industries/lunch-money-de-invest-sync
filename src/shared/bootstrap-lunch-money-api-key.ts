@@ -94,5 +94,3 @@ export async function ensureLunchMoneyApiKeyForCli(
   await bootstrapLunchMoneyApiKey(store);
   requireLunchMoneyApiKeyInProcessEnv();
 }
-
-export { stripApiKeyFromDotenvFile } from "./dotenv-api-key.js";

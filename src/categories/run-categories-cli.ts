@@ -6,7 +6,7 @@ import { ensureLunchMoneyApiKeyForCli } from "../shared/bootstrap-lunch-money-ap
 import { createDefaultLunchMoneyApiKeyStore } from "../shared/lunch-money-api-key-store.js";
 import type { LunchMoneyApiKeyStore } from "../shared/lunch-money-api-key-store.js";
 import { tagSharedExpenses } from "../shared/tagging.js";
-import { forEachProfileSequentially } from "../shared/sequential-profiles.js";
+import { forEachSequentially } from "../shared/sequential-profiles.js";
 import type { CanonicalTransaction } from "../shared/transaction.js";
 import type { BrokerCollectors } from "../sync.js";
 import { createLiveCollectors } from "../sync.js";
@@ -198,8 +198,8 @@ async function reapplyMappings(context: ReapplyContext): Promise<void> {
   const plans: ReturnType<typeof planReapplyForAccount>[] = [];
   const allChanges: PlannedReapplyRow[] = [];
 
-  await forEachProfileSequentially(jobs, async (job) => {
-    await forEachProfileSequentially(job.profiles, async (profile) => {
+  await forEachSequentially(jobs, async (job) => {
+    await forEachSequentially(job.profiles, async (profile) => {
       const mapped = await mappedTransactionsForProfile(config, job.collect, profile);
       const tagNames = [...new Set(mapped.flatMap((tx) => tx.tags ?? []))];
       const resolved = await resolveTagIds(client, tagNames);

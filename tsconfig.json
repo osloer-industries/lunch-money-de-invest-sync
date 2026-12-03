@@ -13,10 +13,19 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
     "isolatedModules": true,
     "skipLibCheck": true,
     "types": ["node", "vitest/globals"]
   },
-  "include": ["src/**/*.ts", "e2e/**/*.ts", "vitest.config.ts", "vitest.e2e.config.ts"],
+  "include": [
+    "src/**/*.ts",
+    "scripts/**/*.ts",
+    "e2e/**/*.ts",
+    "tools/**/*.ts",
+    "vitest.config.ts",
+    "vitest.e2e.config.ts",
+    "knip.config.ts"
+  ],
   "exclude": ["dist", "coverage", "node_modules"]
 }

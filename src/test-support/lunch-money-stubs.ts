@@ -6,7 +6,7 @@ import type { ManualAccountBalanceApi } from "../lunch-money/manual-account-bala
 import type { TransactionsApi } from "../lunch-money/upsert.js";
 import type { CategoryMappingSetupClient } from "../setup/types.js";
 
-export type { LunchMoneySetupClientOverrides, CategoryMappingSetupClientOverrides } from "./setup-client-stubs.js";
+export type { LunchMoneySetupClientOverrides } from "./setup-client-stubs.js";
 import {
   stubCategoriesApi,
   stubCategoryMappingClient,
@@ -92,8 +92,6 @@ export function stubSyncCliClient(overrides: StubSyncCliClientOverrides = {}): L
     },
   };
 }
-
-export type CategoriesCliTestClient = CategoriesCliClient;
 
 export function stubCategoriesCliClient(
   overrides: Partial<{

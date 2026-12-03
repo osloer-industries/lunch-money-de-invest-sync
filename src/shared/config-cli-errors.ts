@@ -10,7 +10,7 @@ export const CONFIG_JSON_BACKUP_FILENAME = "config.json.bak";
 export const CORRUPT_CONFIG_JSON_MESSAGE =
   "Saved settings could not be read — setup can back them up and start fresh.";
 
-export const INVALID_CONFIG_JSON_MESSAGE = CORRUPT_CONFIG_JSON_MESSAGE;
+const INVALID_CONFIG_JSON_MESSAGE = CORRUPT_CONFIG_JSON_MESSAGE;
 
 const REMOVED_CONFIG_KEY_FIX: Record<string, string> = {
   phoneNumber: "delete phoneNumber and run `pytr login` locally",

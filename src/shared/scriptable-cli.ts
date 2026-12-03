@@ -39,10 +39,6 @@ export function parseScriptableFlags(argv: readonly string[]): {
   };
 }
 
-export function stripScriptableArgv(argv: readonly string[]): readonly string[] {
-  return argv.filter((arg) => arg !== "--json" && arg !== "--events" && arg !== "--non-interactive");
-}
-
 export function assertInteractiveTerminal(commandLabel: string, nonInteractive: boolean): void {
   if (nonInteractive || process.stdin.isTTY) {
     return;
