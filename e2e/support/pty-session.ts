@@ -90,6 +90,16 @@ export class PtySession {
     this.write("n\r");
   }
 
+  /**
+   * Waits until an inquirer input prompt is on screen, then submits Enter.
+   * Prefer the prompt question line (not instruction text printed just before it).
+   */
+  async submitEnterPrompt(pattern: RegExp, timeoutMs: number): Promise<void> {
+    await this.waitFor(pattern, timeoutMs);
+    await delay(150);
+    this.sendEnter();
+  }
+
   /** Choose "Edit (add or change brokers)" on the saved-profiles step. */
   async chooseEditSavedProfiles(timeoutMs = 90_000): Promise<void> {
     await this.waitFor(/Broker profiles are already saved/, timeoutMs);
