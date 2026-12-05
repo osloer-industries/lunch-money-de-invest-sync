@@ -69,8 +69,7 @@ describe("e2e broker session flows", () => {
     await session.waitFor(/Which brokers should this config include/, 90_000);
     session.sendEnter();
     await session.waitFor(/Using existing Scalable Capital profile/, 60_000);
-    await session.waitFor(/sc login/, 60_000);
-    session.sendEnter();
+    await session.submitEnterPrompt(/Press Enter after `sc login` succeeds/, 60_000);
     await session.declineBalanceTrackingPrompts();
     await session.waitFor(/Shared card last-4/, 120_000);
     session.sendEnter();
@@ -102,8 +101,7 @@ describe("e2e broker session flows", () => {
     await session.waitFor(/Which brokers should this config include/, 90_000);
     session.sendEnter();
     await session.waitFor(/Using existing Trade Republic profile/, 60_000);
-    await session.waitFor(/pytr session is missing or expired/, 90_000);
-    session.sendEnter();
+    await session.submitEnterPrompt(/Press Enter after pytr login succeeds/, 90_000);
     await session.declineBalanceTrackingPrompts();
     await session.waitFor(/Shared card last-4/, 120_000);
     session.sendEnter();
