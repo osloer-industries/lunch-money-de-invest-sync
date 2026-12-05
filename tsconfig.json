@@ -19,6 +19,7 @@
     "types": ["node", "vitest/globals"]
   },
   "include": [
+    ".dependency-cruiser.ts",
     "src/**/*.ts",
     "scripts/**/*.ts",
     "e2e/**/*.ts",

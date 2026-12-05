@@ -12,7 +12,6 @@ const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const oxlintConfig = join(repoRoot, ".oxlintrc.json");
 const oxlintExecutable = join(repoRoot, "node_modules", ".bin", "oxlint");
 const sonarjsConfig = join(repoRoot, "tools/eslint-sonar/eslint.config.js");
-const depcruiseConfig = join(repoRoot, ".dependency-cruiser.cjs");
 const depcruiseExecutable = join(repoRoot, "node_modules", ".bin", "depcruise");
 const tsxExecutable = join(repoRoot, "node_modules", ".bin", "tsx");
 
@@ -143,8 +142,15 @@ function writeTempSrcOxlintSource(
   };
 }
 
-function runDepcruiseOnRoots(roots: readonly string[], cwd = repoRoot): CommandResult {
-  return execCommand(depcruiseExecutable, ["--config", depcruiseConfig, "--output-type", "err", ...roots], cwd);
+function runDepcruiseOnRoots(roots: readonly string[], cwd: string = repoRoot): CommandResult {
+  return execCommand(depcruiseExecutable, ["--output-type", "err", ...roots], cwd);
+}
+
+function symlinkIntoWorkspace(workspaceRoot: string, name: string, targetType: "file" | "dir"): void {
+  const link = join(workspaceRoot, name);
+  if (!existsSync(link)) {
+    symlinkSync(join(repoRoot, name), link, targetType);
+  }
 }
 
 function assertDepcruiseReportsRule(result: CommandResult, ruleName: string): void {
@@ -159,16 +165,16 @@ function assertDepcruiseReportsRule(result: CommandResult, ruleName: string): vo
 function writeTempDepcruiseProbe(
   files: Readonly<Record<string, string>>,
 ): { roots: string[]; cwd: string; cleanup: () => void } {
-  const tempRoot = mkdtempSync(join(tmpdir(), "gate-self-depcruise-"));
-  const srcDir = join(tempRoot, "src");
-  mkdirSync(srcDir, { recursive: true });
-  const scriptsDir = join(tempRoot, "scripts");
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "gate-self-depcruise-"));
+  symlinkIntoWorkspace(workspaceRoot, ".dependency-cruiser.ts", "file");
+  symlinkIntoWorkspace(workspaceRoot, "tsconfig.json", "file");
+  symlinkIntoWorkspace(workspaceRoot, "package.json", "file");
+  symlinkIntoWorkspace(workspaceRoot, "node_modules", "dir");
+  const scriptsDir = join(workspaceRoot, "scripts");
   mkdirSync(scriptsDir, { recursive: true });
   writeFileSync(join(scriptsDir, "probe-import.ts"), "export const probe = 1;\n", "utf8");
-  const tsconfigLink = join(tempRoot, "tsconfig.json");
-  if (!existsSync(tsconfigLink)) {
-    symlinkSync(join(repoRoot, "tsconfig.json"), tsconfigLink, "file");
-  }
+  const srcDir = join(workspaceRoot, "src");
+  mkdirSync(srcDir, { recursive: true });
   for (const [fileName, source] of Object.entries(files)) {
     const filePath = join(srcDir, fileName);
     mkdirSync(dirname(filePath), { recursive: true });
@@ -176,9 +182,9 @@ function writeTempDepcruiseProbe(
   }
   return {
     roots: ["src"],
-    cwd: tempRoot,
+    cwd: workspaceRoot,
     cleanup: () => {
-      rmSync(tempRoot, { recursive: true, force: true });
+      rmSync(workspaceRoot, { recursive: true, force: true });
     },
   };
 }
@@ -344,6 +350,11 @@ describe("gate self-tests (architecture boundaries)", () => {
 });
 
 describe("gate self-tests (dependency-cruiser graph)", () => {
+  it("auto-discovers the TypeScript config at the repo root", () => {
+    expect(existsSync(join(repoRoot, ".dependency-cruiser.ts"))).toBe(true);
+    expect(existsSync(join(repoRoot, ".dependency-cruiser.cjs"))).toBe(false);
+  });
+
   it("rejects src imports from scripts/", () => {
     const { roots, cwd, cleanup } = writeTempDepcruiseProbe({
       "leak.ts": 'import "../scripts/probe-import.ts";\nexport const x = 1;\n',

@@ -1,5 +1,7 @@
 // Module graph gate — default TypeScript parser on TypeScript >=7.1 (AGENTS.md architecture).
-module.exports = {
+import type { IConfiguration } from "dependency-cruiser";
+
+const config: IConfiguration = {
   forbidden: [
     {
       name: "no-circular",
@@ -55,3 +57,5 @@ module.exports = {
     doNotFollow: { path: "node_modules" },
   },
 };
+
+export default config;
