@@ -2,9 +2,6 @@
   "name": "lunch-money-de-invest-sync-eslint-sonar",
   "private": true,
   "type": "module",
-  "overrides": {
-    "minimatch": "11.0.8"
-  },
   "devDependencies": {
     "@typescript-eslint/parser": "8.73.0",
     "eslint": "9.39.4",
