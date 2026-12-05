@@ -6,7 +6,6 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { withDepcruiseTestLockSync } from "./depcruise-test-lock.js";
 import { eslintSonarInstallMarker } from "./lint-sonarjs.js";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -143,8 +142,15 @@ function writeTempSrcOxlintSource(
   };
 }
 
-function runDepcruiseOnRoots(roots: readonly string[]): CommandResult {
-  return execCommand(depcruiseExecutable, ["--output-type", "err", ...roots], repoRoot);
+function runDepcruiseOnRoots(roots: readonly string[], cwd: string = repoRoot): CommandResult {
+  return execCommand(depcruiseExecutable, ["--output-type", "err", ...roots], cwd);
+}
+
+function symlinkIntoWorkspace(workspaceRoot: string, name: string, targetType: "file" | "dir"): void {
+  const link = join(workspaceRoot, name);
+  if (!existsSync(link)) {
+    symlinkSync(join(repoRoot, name), link, targetType);
+  }
 }
 
 function assertDepcruiseReportsRule(result: CommandResult, ruleName: string): void {
@@ -158,17 +164,27 @@ function assertDepcruiseReportsRule(result: CommandResult, ruleName: string): vo
 
 function writeTempDepcruiseProbe(
   files: Readonly<Record<string, string>>,
-): { roots: string[]; cleanup: () => void } {
-  const tempDir = mkdtempSync(join(repoRoot, "src", "gate-self-depcruise-"));
+): { roots: string[]; cwd: string; cleanup: () => void } {
+  const workspaceRoot = mkdtempSync(join(tmpdir(), "gate-self-depcruise-"));
+  symlinkIntoWorkspace(workspaceRoot, ".dependency-cruiser.ts", "file");
+  symlinkIntoWorkspace(workspaceRoot, "tsconfig.json", "file");
+  symlinkIntoWorkspace(workspaceRoot, "package.json", "file");
+  symlinkIntoWorkspace(workspaceRoot, "node_modules", "dir");
+  const scriptsDir = join(workspaceRoot, "scripts");
+  mkdirSync(scriptsDir, { recursive: true });
+  writeFileSync(join(scriptsDir, "probe-import.ts"), "export const probe = 1;\n", "utf8");
+  const srcDir = join(workspaceRoot, "src");
+  mkdirSync(srcDir, { recursive: true });
   for (const [fileName, source] of Object.entries(files)) {
-    const filePath = join(tempDir, fileName);
+    const filePath = join(srcDir, fileName);
     mkdirSync(dirname(filePath), { recursive: true });
     writeFileSync(filePath, source, "utf8");
   }
   return {
-    roots: [tempDir],
+    roots: ["src"],
+    cwd: workspaceRoot,
     cleanup: () => {
-      rmSync(tempDir, { recursive: true, force: true });
+      rmSync(workspaceRoot, { recursive: true, force: true });
     },
   };
 }
@@ -340,48 +356,42 @@ describe("gate self-tests (dependency-cruiser graph)", () => {
   });
 
   it("rejects src imports from scripts/", () => {
-    withDepcruiseTestLockSync(() => {
-      const { roots, cleanup } = writeTempDepcruiseProbe({
-        "leak.ts": 'import "../../scripts/lint-deps.ts";\nexport const x = 1;\n',
-      });
-      try {
-        expect.assertions(2);
-        assertDepcruiseReportsRule(runDepcruiseOnRoots(roots), "src-not-scripts");
-      } finally {
-        cleanup();
-      }
+    const { roots, cwd, cleanup } = writeTempDepcruiseProbe({
+      "leak.ts": 'import "../scripts/probe-import.ts";\nexport const x = 1;\n',
     });
+    try {
+      expect.assertions(2);
+      assertDepcruiseReportsRule(runDepcruiseOnRoots(roots, cwd), "src-not-scripts");
+    } finally {
+      cleanup();
+    }
   });
 
   it("rejects circular imports", () => {
-    withDepcruiseTestLockSync(() => {
-      const { roots, cleanup } = writeTempDepcruiseProbe({
-        "m/a.ts": 'import "./b.js";\nexport const a = 1;\n',
-        "m/b.ts": 'import "./a.js";\nexport const b = 1;\n',
-      });
-      try {
-        expect.assertions(2);
-        assertDepcruiseReportsRule(runDepcruiseOnRoots(roots), "no-circular");
-      } finally {
-        cleanup();
-      }
+    const { roots, cwd, cleanup } = writeTempDepcruiseProbe({
+      "m/a.ts": 'import "./b.js";\nexport const a = 1;\n',
+      "m/b.ts": 'import "./a.js";\nexport const b = 1;\n',
     });
+    try {
+      expect.assertions(2);
+      assertDepcruiseReportsRule(runDepcruiseOnRoots(roots, cwd), "no-circular");
+    } finally {
+      cleanup();
+    }
   });
 
   it("fails when cruising zero modules (empty scope)", () => {
-    withDepcruiseTestLockSync(() => {
-      const emptyDir = mkdtempSync(join(tmpdir(), "gate-self-depcruise-empty-"));
-      try {
-        const depcruiseOnly = runDepcruiseOnRoots([emptyDir]);
-        expect(depcruiseOnly.status, "depcruise alone false-greens empty scope").toBe(0);
+    const emptyDir = mkdtempSync(join(tmpdir(), "gate-self-depcruise-empty-"));
+    try {
+      const depcruiseOnly = runDepcruiseOnRoots([emptyDir]);
+      expect(depcruiseOnly.status, "depcruise alone false-greens empty scope").toBe(0);
 
-        const lintResult = execCommand(tsxExecutable, ["scripts/lint-deps.ts", emptyDir], repoRoot);
-        expect(lintResult.status).toBe(1);
-        expect(lintResult.output).toMatch(/0 modules/);
-      } finally {
-        rmSync(emptyDir, { recursive: true, force: true });
-      }
-    });
+      const lintResult = execCommand(tsxExecutable, ["scripts/lint-deps.ts", emptyDir], repoRoot);
+      expect(lintResult.status).toBe(1);
+      expect(lintResult.output).toMatch(/0 modules/);
+    } finally {
+      rmSync(emptyDir, { recursive: true, force: true });
+    }
   });
 });
 

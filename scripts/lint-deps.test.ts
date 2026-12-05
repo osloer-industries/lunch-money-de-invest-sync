@@ -3,7 +3,6 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { withDepcruiseTestLock } from "./depcruise-test-lock.js";
 import { depcruiseConfigFileName, evaluateDepcruiseGate, runLintDepsCli } from "./lint-deps.js";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -95,11 +94,9 @@ describe("runLintDepsCli integration", () => {
   });
 
   it("cruises the repo graph via dependency-cruiser API on default roots", async () => {
-    const code = await withDepcruiseTestLock(() =>
-      runLintDepsCli([], {
-        ensureSonarWorkspace: () => {},
-      }),
-    );
+    const code = await runLintDepsCli([], {
+      ensureSonarWorkspace: () => {},
+    });
     expect(code).toBe(0);
   }, 120_000);
 });
