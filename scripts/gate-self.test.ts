@@ -6,6 +6,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { withDepcruiseTestLockSync } from "./depcruise-test-lock.js";
 import { eslintSonarInstallMarker } from "./lint-sonarjs.js";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -339,42 +340,48 @@ describe("gate self-tests (dependency-cruiser graph)", () => {
   });
 
   it("rejects src imports from scripts/", () => {
-    const { roots, cleanup } = writeTempDepcruiseProbe({
-      "leak.ts": 'import "../../scripts/lint-deps.ts";\nexport const x = 1;\n',
+    withDepcruiseTestLockSync(() => {
+      const { roots, cleanup } = writeTempDepcruiseProbe({
+        "leak.ts": 'import "../../scripts/lint-deps.ts";\nexport const x = 1;\n',
+      });
+      try {
+        expect.assertions(2);
+        assertDepcruiseReportsRule(runDepcruiseOnRoots(roots), "src-not-scripts");
+      } finally {
+        cleanup();
+      }
     });
-    try {
-      expect.assertions(2);
-      assertDepcruiseReportsRule(runDepcruiseOnRoots(roots), "src-not-scripts");
-    } finally {
-      cleanup();
-    }
   });
 
   it("rejects circular imports", () => {
-    const { roots, cleanup } = writeTempDepcruiseProbe({
-      "m/a.ts": 'import "./b.js";\nexport const a = 1;\n',
-      "m/b.ts": 'import "./a.js";\nexport const b = 1;\n',
+    withDepcruiseTestLockSync(() => {
+      const { roots, cleanup } = writeTempDepcruiseProbe({
+        "m/a.ts": 'import "./b.js";\nexport const a = 1;\n',
+        "m/b.ts": 'import "./a.js";\nexport const b = 1;\n',
+      });
+      try {
+        expect.assertions(2);
+        assertDepcruiseReportsRule(runDepcruiseOnRoots(roots), "no-circular");
+      } finally {
+        cleanup();
+      }
     });
-    try {
-      expect.assertions(2);
-      assertDepcruiseReportsRule(runDepcruiseOnRoots(roots), "no-circular");
-    } finally {
-      cleanup();
-    }
   });
 
   it("fails when cruising zero modules (empty scope)", () => {
-    const emptyDir = mkdtempSync(join(tmpdir(), "gate-self-depcruise-empty-"));
-    try {
-      const depcruiseOnly = runDepcruiseOnRoots([emptyDir]);
-      expect(depcruiseOnly.status, "depcruise alone false-greens empty scope").toBe(0);
+    withDepcruiseTestLockSync(() => {
+      const emptyDir = mkdtempSync(join(tmpdir(), "gate-self-depcruise-empty-"));
+      try {
+        const depcruiseOnly = runDepcruiseOnRoots([emptyDir]);
+        expect(depcruiseOnly.status, "depcruise alone false-greens empty scope").toBe(0);
 
-      const lintResult = execCommand(tsxExecutable, ["scripts/lint-deps.ts", emptyDir], repoRoot);
-      expect(lintResult.status).toBe(1);
-      expect(lintResult.output).toMatch(/0 modules/);
-    } finally {
-      rmSync(emptyDir, { recursive: true, force: true });
-    }
+        const lintResult = execCommand(tsxExecutable, ["scripts/lint-deps.ts", emptyDir], repoRoot);
+        expect(lintResult.status).toBe(1);
+        expect(lintResult.output).toMatch(/0 modules/);
+      } finally {
+        rmSync(emptyDir, { recursive: true, force: true });
+      }
+    });
   });
 });
 
