@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.11](https://github.com/osloer-industries/lunch-money-de-invest-sync/compare/v0.2.10...v0.2.11) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** resolve minimatch GHSA-3924-r96c-gp9w in eslint-sonar ([#135](https://github.com/osloer-industries/lunch-money-de-invest-sync/issues/135)) ([29fae77](https://github.com/osloer-industries/lunch-money-de-invest-sync/commit/29fae777b96e731eb17bd46aae83455f1e9d6a24))
+* **e2e:** submit Enter only after Scalable login prompt is active ([#131](https://github.com/osloer-industries/lunch-money-de-invest-sync/issues/131)) ([10126ed](https://github.com/osloer-industries/lunch-money-de-invest-sync/commit/10126ed78775c6cf8651b7b5df42a212d74ce098))
+
 ## [0.2.10](https://github.com/osloer-industries/lunch-money-de-invest-sync/compare/v0.2.9...v0.2.10) (2026-12-03)
 
 
