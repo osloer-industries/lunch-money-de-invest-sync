@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, statSync, writeFileSync, chmodSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { chdir, cwd } from "node:process";
@@ -40,6 +40,23 @@ describe("bootstrapLunchMoneyApiKey", () => {
     expect(process.env["LUNCH_MONEY_API_KEY"]).toBe("lm_from_dotenv");
     expect(readFileSync(".env", "utf8")).not.toContain("LUNCH_MONEY_API_KEY=");
     expect(statSync(".env").mode & 0o777).toBe(0o600);
+  });
+
+  it("strips the API key from a symlinked .env target file", async () => {
+    delete process.env["LUNCH_MONEY_API_KEY"];
+    const dir = mkdtempSync(path.join(tmpdir(), "lm-dotenv-migrate-"));
+    chdir(dir);
+    const targetPath = path.join(dir, "env-target");
+    writeFileSync(targetPath, "FOO=bar\nLUNCH_MONEY_API_KEY=lm_from_symlink\n", "utf8");
+    chmodSync(targetPath, 0o644);
+    symlinkSync(targetPath, ".env");
+    const store = new MemoryLunchMoneyApiKeyStore();
+    await bootstrapLunchMoneyApiKey(store);
+    const targetText = readFileSync(targetPath, "utf8");
+    expect(targetText).toBe("FOO=bar\n");
+    expect(targetText).not.toContain("LUNCH_MONEY_API_KEY=");
+    expect(await store.get()).toBe("lm_from_symlink");
+    expect(statSync(targetPath).mode & 0o777).toBe(0o600);
   });
 
   it("preserves other .env lines and tightens permissions after migration", async () => {

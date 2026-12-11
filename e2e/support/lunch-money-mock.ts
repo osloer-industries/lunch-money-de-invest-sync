@@ -36,16 +36,24 @@ function asString(value: unknown, fallback: string): string {
 
 export class LunchMoneyMockServer {
   private server: Server | undefined;
-  readonly port: number;
-  readonly baseUrl: string;
+  private _port: number;
+  private _baseUrl: string;
   private nextManualId = 9101;
   private nextCategoryId = 8001;
   private nextTagId = 7001;
   private nextTransactionId = 6001;
 
   constructor(port: number) {
-    this.port = port;
-    this.baseUrl = `http://127.0.0.1:${port}/v2`;
+    this._port = port;
+    this._baseUrl = `http://127.0.0.1:${port}/v2`;
+  }
+
+  get port(): number {
+    return this._port;
+  }
+
+  get baseUrl(): string {
+    return this._baseUrl;
   }
 
   readonly state: LunchMoneyMockState = {
@@ -80,7 +88,12 @@ export class LunchMoneyMockServer {
         }
       });
       this.server.on("error", reject);
-      this.server.listen(this.port, "127.0.0.1", () => {
+      this.server.listen(this._port, "127.0.0.1", () => {
+        const address = this.server?.address();
+        if (address && typeof address === "object") {
+          this._port = address.port;
+          this._baseUrl = `http://127.0.0.1:${address.port}/v2`;
+        }
         resolve();
       });
     });

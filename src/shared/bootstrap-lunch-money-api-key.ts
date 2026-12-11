@@ -4,7 +4,7 @@ import { MISSING_LUNCH_MONEY_API_KEY_MESSAGE } from "./config-cli-errors.js";
 import { readApiKeyFromDotenvText } from "./dotenv-api-key.js";
 import type { LunchMoneyApiKeyStore } from "./lunch-money-api-key-store.js";
 import { createDefaultLunchMoneyApiKeyStore } from "./lunch-money-api-key-store.js";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 
 function lunchMoneyApiKeyConfiguredInProcessEnv(): boolean {
   const fromEnv = process.env["LUNCH_MONEY_API_KEY"]?.trim() ?? "";
@@ -13,6 +13,17 @@ function lunchMoneyApiKeyConfiguredInProcessEnv(): boolean {
 
 function applyApiKeyToProcessEnv(apiKey: string): void {
   process.env["LUNCH_MONEY_API_KEY"] = apiKey;
+}
+
+function resolveDotenvWritePath(dotenvPath: string): string {
+  try {
+    if (lstatSync(dotenvPath).isSymbolicLink()) {
+      return realpathSync(dotenvPath);
+    }
+  } catch {
+    return dotenvPath;
+  }
+  return dotenvPath;
 }
 
 async function writeDotenvAtomically(dotenvPath: string, body: string): Promise<void> {
@@ -59,7 +70,8 @@ async function migratePlaintextDotenvToStore(store: LunchMoneyApiKeyStore): Prom
   } else {
     body = `${stripped}\n`;
   }
-  await writeDotenvAtomically(dotenvPath, body);
+  const writePath = resolveDotenvWritePath(dotenvPath);
+  await writeDotenvAtomically(writePath, body);
   return true;
 }
 

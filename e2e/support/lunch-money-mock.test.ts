@@ -14,22 +14,30 @@ describe("LunchMoneyMockServer", () => {
   });
 
   it("returns generic error bodies without stack traces", async () => {
-    const port = 48_000 + Math.floor(Math.random() * 1000);
-    mock = new LunchMoneyMockServer(port);
+    mock = new LunchMoneyMockServer(0);
     await mock.start();
-    const response = await fetch(`http://127.0.0.1:${port}/v2/tags`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${lunchMoneyE2eApiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: "{not-json",
-    });
-    const text = await response.text();
-    expect(response.status).toBe(400);
-    expect(text).toBe(JSON.stringify({ message: "Bad Request" }));
-    expect(text.toLowerCase()).not.toContain("stack");
-    expect(text).not.toContain("SyntaxError");
-    expect(lunchMoneyMockGenericErrorMessage).toBe("Internal Server Error");
+    const postTags = (body: string) =>
+      fetch(`${mock?.baseUrl ?? ""}/tags`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${lunchMoneyE2eApiKey}`,
+          "Content-Type": "application/json",
+        },
+        body,
+      });
+
+    const badJson = await postTags("{not-json");
+    const badJsonText = await badJson.text();
+    expect(badJson.status).toBe(400);
+    expect(badJsonText).toBe(JSON.stringify({ message: "Bad Request" }));
+    expect(badJsonText.toLowerCase()).not.toContain("stack");
+    expect(badJsonText).not.toContain("SyntaxError");
+
+    const serverError = await postTags("null");
+    const serverErrorText = await serverError.text();
+    expect(serverError.status).toBe(500);
+    expect(serverErrorText).toBe(JSON.stringify({ message: lunchMoneyMockGenericErrorMessage }));
+    expect(serverErrorText.toLowerCase()).not.toContain("stack");
+    expect(serverErrorText).not.toContain("TypeError");
   });
 });
