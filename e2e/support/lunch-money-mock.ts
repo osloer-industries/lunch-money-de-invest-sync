@@ -4,6 +4,8 @@ import { URL } from "node:url";
 const VALID_API_KEY = "lm_e2e_valid_key";
 const INVALID_API_KEY = "lm_e2e_invalid_key";
 
+export const lunchMoneyMockGenericErrorMessage = "Internal Server Error";
+
 export interface LunchMoneyMockState {
   readonly manualAccounts: Array<{ id: number; name: string; type_name?: string }>;
   readonly categories: Array<{ id: number; name: string; is_income: boolean; exclude_from_budget: boolean; is_group: boolean }>;
@@ -34,16 +36,24 @@ function asString(value: unknown, fallback: string): string {
 
 export class LunchMoneyMockServer {
   private server: Server | undefined;
-  readonly port: number;
-  readonly baseUrl: string;
+  private _port: number;
+  private _baseUrl: string;
   private nextManualId = 9101;
   private nextCategoryId = 8001;
   private nextTagId = 7001;
   private nextTransactionId = 6001;
 
   constructor(port: number) {
-    this.port = port;
-    this.baseUrl = `http://127.0.0.1:${port}/v2`;
+    this._port = port;
+    this._baseUrl = `http://127.0.0.1:${port}/v2`;
+  }
+
+  get port(): number {
+    return this._port;
+  }
+
+  get baseUrl(): string {
+    return this._baseUrl;
   }
 
   readonly state: LunchMoneyMockState = {
@@ -73,13 +83,17 @@ export class LunchMoneyMockServer {
       this.server = createServer((req, res) => {
         try {
           this.route(req, res);
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          json(res, 500, { message });
+        } catch {
+          json(res, 500, { message: lunchMoneyMockGenericErrorMessage });
         }
       });
       this.server.on("error", reject);
-      this.server.listen(this.port, "127.0.0.1", () => {
+      this.server.listen(this._port, "127.0.0.1", () => {
+        const address = this.server?.address();
+        if (address && typeof address === "object") {
+          this._port = address.port;
+          this._baseUrl = `http://127.0.0.1:${address.port}/v2`;
+        }
         resolve();
       });
     });
@@ -151,22 +165,22 @@ export class LunchMoneyMockServer {
         json(res, 200, { transactions: [], has_more: false });
         return;
       case "POST /v2/manual_accounts":
-        this.readJsonBody(req, (body) => {
+        this.readJsonBody(req, res, (body) => {
           this.createManualAccount(res, body);
         });
         return;
       case "POST /v2/categories":
-        this.readJsonBody(req, (body) => {
+        this.readJsonBody(req, res, (body) => {
           this.createCategory(res, body);
         });
         return;
       case "POST /v2/tags":
-        this.readJsonBody(req, (body) => {
+        this.readJsonBody(req, res, (body) => {
           this.createTag(res, body);
         });
         return;
       case "POST /v2/transactions":
-        this.readJsonBody(req, (body) => {
+        this.readJsonBody(req, res, (body) => {
           this.insertTransactions(res, body);
         });
         return;
@@ -223,15 +237,33 @@ export class LunchMoneyMockServer {
     json(res, 200, { transactions: inserted, skipped_duplicates: [] });
   }
 
-  private readJsonBody(req: IncomingMessage, onBody: (body: Record<string, unknown>) => void): void {
+  private readJsonBody(
+    req: IncomingMessage,
+    res: ServerResponse,
+    onBody: (body: Record<string, unknown>) => void,
+  ): void {
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => {
       chunks.push(chunk);
     });
     req.on("end", () => {
       const text = Buffer.concat(chunks).toString("utf8");
-      const body = text.length > 0 ? (JSON.parse(text) as Record<string, unknown>) : {};
-      onBody(body);
+      let body: Record<string, unknown>;
+      if (text.length === 0) {
+        body = {};
+      } else {
+        try {
+          body = JSON.parse(text) as Record<string, unknown>;
+        } catch {
+          json(res, 400, { message: "Bad Request" });
+          return;
+        }
+      }
+      try {
+        onBody(body);
+      } catch {
+        json(res, 500, { message: lunchMoneyMockGenericErrorMessage });
+      }
     });
   }
 }

@@ -1,9 +1,10 @@
+import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { MISSING_LUNCH_MONEY_API_KEY_MESSAGE } from "./config-cli-errors.js";
 import { readApiKeyFromDotenvText } from "./dotenv-api-key.js";
 import type { LunchMoneyApiKeyStore } from "./lunch-money-api-key-store.js";
 import { createDefaultLunchMoneyApiKeyStore } from "./lunch-money-api-key-store.js";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 
 function lunchMoneyApiKeyConfiguredInProcessEnv(): boolean {
   const fromEnv = process.env["LUNCH_MONEY_API_KEY"]?.trim() ?? "";
@@ -12,6 +13,31 @@ function lunchMoneyApiKeyConfiguredInProcessEnv(): boolean {
 
 function applyApiKeyToProcessEnv(apiKey: string): void {
   process.env["LUNCH_MONEY_API_KEY"] = apiKey;
+}
+
+function resolveDotenvWritePath(dotenvPath: string): string {
+  try {
+    if (lstatSync(dotenvPath).isSymbolicLink()) {
+      return realpathSync(dotenvPath);
+    }
+  } catch {
+    return dotenvPath;
+  }
+  return dotenvPath;
+}
+
+async function writeDotenvAtomically(dotenvPath: string, body: string): Promise<void> {
+  const { rename, unlink, writeFile } = await import("node:fs/promises");
+  const dir = path.dirname(dotenvPath);
+  const tempName = `.env.migrate-${randomBytes(8).toString("hex")}.tmp`;
+  const tempPath = path.join(dir, tempName);
+  try {
+    await writeFile(tempPath, body, { encoding: "utf8", mode: 0o600 });
+    await rename(tempPath, dotenvPath);
+  } catch (error) {
+    await unlink(tempPath).catch(() => undefined);
+    throw error;
+  }
 }
 
 async function migratePlaintextDotenvToStore(store: LunchMoneyApiKeyStore): Promise<boolean> {
@@ -32,7 +58,6 @@ async function migratePlaintextDotenvToStore(store: LunchMoneyApiKeyStore): Prom
   if (!(await store.has())) {
     await store.set(fromFile);
   }
-  const { chmod, writeFile } = await import("node:fs/promises");
   const stripped = text
     .split("\n")
     .filter((line) => !line.trim().startsWith("LUNCH_MONEY_API_KEY="))
@@ -45,10 +70,8 @@ async function migratePlaintextDotenvToStore(store: LunchMoneyApiKeyStore): Prom
   } else {
     body = `${stripped}\n`;
   }
-  await writeFile(dotenvPath, body, "utf8");
-  if (body.length > 0) {
-    await chmod(dotenvPath, 0o600);
-  }
+  const writePath = resolveDotenvWritePath(dotenvPath);
+  await writeDotenvAtomically(writePath, body);
   return true;
 }
 
