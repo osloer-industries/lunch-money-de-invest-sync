@@ -47,7 +47,7 @@
     "katex": "0.19.1"
   },
   "dependencies": {
-    "@inquirer/prompts": "8.8.1",
+    "@inquirer/prompts": "8.8.2",
     "@lunch-money/lunch-money-js-v2": "2.11.1",
     "@napi-rs/keyring": "2.1.2",
     "jscpd": "5.4.3",
