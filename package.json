@@ -44,7 +44,8 @@
   "homepage": "https://github.com/osloer-industries/lunch-money-de-invest-sync#readme",
   "license": "MIT",
   "overrides": {
-    "katex": "0.19.1"
+    "katex": "0.19.1",
+    "css-what": "8.1.0"
   },
   "dependencies": {
     "@inquirer/prompts": "8.8.2",
