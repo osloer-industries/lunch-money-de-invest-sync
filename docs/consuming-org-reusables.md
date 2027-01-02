@@ -4,8 +4,12 @@ Shared GitHub Actions behavior lives in [osloer-industries/.github](https://gith
 This repository keeps **thin caller workflows** under `.github/workflows/` and pins each org `uses:` ref to a full
 commit SHA with a `# v0.x.y` version comment (never `# main`). The org contract, input defaults, and copy-paste YAML
 live in
-[consuming-workflows.md](https://github.com/osloer-industries/.github/blob/f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a/docs/consuming-workflows.md)
-on that repository (**v0.1.19**: `f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a`).
+[consuming-workflows.md](https://github.com/osloer-industries/.github/blob/2756054e5fb25a5f8a0e5beae0c6602002b5b5be/docs/consuming-workflows.md)
+on that repository (**v0.1.22**: `2756054e5fb25a5f8a0e5beae0c6602002b5b5be`).
+
+Fleet repos vendor [`.github/agents-org-workflow-block.md`](../.github/agents-org-workflow-block.md) from the same
+reusables pin and embed it in root `AGENTS.md` between the `org-agent-workflow` markers (see org
+`agents-md-lint.yml` / `agents-md-lint.ts`).
 
 Do not pass a `reusables-ref` input. Reusables that need their own scripts check out
 `osloer-industries/.github` at `job.workflow_sha` (the commit in the `uses:` pin).
