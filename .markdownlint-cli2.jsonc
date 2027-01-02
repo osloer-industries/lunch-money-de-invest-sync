@@ -1,5 +1,8 @@
 {
-  "ignores": ["**/node_modules/**"],
+  "ignores": [
+    "**/node_modules/**",
+    ".github/agents-org-workflow-block.md"
+  ],
   "globs": [
     "AGENTS.md",
     "README.md",

@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   review:
-    uses: osloer-industries/.github/.github/workflows/dependency-review.yml@f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a # v0.1.19
+    uses: osloer-industries/.github/.github/workflows/dependency-review.yml@f4d870dcabf78087b2b52ddbf545de69fc15a8f5 # v0.1.21
     permissions:
       contents: read
       actions: read
