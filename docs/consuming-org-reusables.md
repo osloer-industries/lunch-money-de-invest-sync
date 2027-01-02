@@ -19,8 +19,8 @@ Do not pass a `reusables-ref` input. Reusables that need their own scripts check
 | same | `agent-files-guard.yml` | Blocks tool-specific agent instruction files (for example `CLAUDE.md`). |
 | same | `node-npm-quality.yml` | Check name **Quality** (`npm run check`, production audit). |
 | same | `codeql-javascript-typescript.yml` | Public repo: default Code Scanning upload. Weekly schedule on `CI`. |
-| same | `sonarqube-cloud-node.yml` | Check name **Analyze**; `coverage-npm-script: test:coverage`. Skips on `merge_group` (queue commits); skips when `SONAR_TOKEN` is empty (fork/Dependabot). |
-| same | `sonarcloud-zero-issues.yml` | PR-only; `ce-task-id` from `sonar-analyze` waits for compute-engine SUCCESS, then polls for zero open issues. |
+| same | `sonarqube-cloud-node.yml` | Check name **Analyze**; `coverage-npm-script: test:coverage`. Skips on `merge_group` (queue commits); skips when `SONAR_TOKEN` is empty (fork/Dependabot). On pull requests, skips only when workflow paths changed and product code did not (`workflows-changed` && !`product-code-changed`); docs/markdown-only PRs still run Sonar. |
+| same | `sonarcloud-zero-issues.yml` | PR-only; same scope as `sonar-analyze` on pull requests. `ce-task-id` from `sonar-analyze` waits for compute-engine SUCCESS, then polls for zero open issues. |
 | same | `ci-passed.yml` | Aggregate required check; includes repo-specific test and E2E jobs. `merge_group` (`checks_requested`) on `CI` for merge queue. |
 | [`.github/workflows/dependency-review.yml`](../.github/workflows/dependency-review.yml) | `dependency-review.yml` | Default `mode: auto` (GitHub Dependency Review on this public repo). **Job**-level `contents: read`, `actions: read`, `pull-requests: read`, and `security-events: write` (required for nested OSV reusable startup on every repo visibility). Separate required check, not part of `ci-passed`. |
 | [`.github/workflows/pr-title.yml`](../.github/workflows/pr-title.yml) | `semantic-pull-request.yml` | Conventional Commits PR titles (`types: opened, reopened, edited` per org contract). |
