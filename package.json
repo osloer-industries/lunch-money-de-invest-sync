@@ -8,6 +8,13 @@
     "node": ">=24 <25"
   },
   "packageManager": "npm@11.19.1",
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": ">=11.19.1 <12",
+      "onFail": "error"
+    }
+  },
   "scripts": {
     "doctor": "tsx src/doctor.ts",
     "categories": "tsx src/categories.ts",
