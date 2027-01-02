@@ -2,8 +2,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    // Explicit include so a CI-sparse checkout under `reusables-pm/` (org node-npm-quality.yml)
-    // is not picked up by Vitest.
+    // Explicit include (typescript-node-template pattern): only repo tests, never accidental
+    // globs from CI helper checkouts (org node-npm-quality.yml uses RUNNER_TEMP since v0.1.22).
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
     exclude: ["**/node_modules/**", "**/dist/**", "e2e/**"],
     globalSetup: ["./vitest-global-setup.ts"],
